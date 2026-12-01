@@ -1,0 +1,234 @@
+/* Design System Tokens — Inter Variable Typography + Monokai Studio Palette */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('../fonts/InterVariable.woff2') format('woff2');
+}
+
+:root {
+  /* Light Mode: Warm Paper Monokai */
+  --bg-canvas: #F5F3EB;
+  --bg-chrome: #ECE9DD;
+  --bg-surface: #FFFEFA;
+  --bg-subtle: #F0EDE2;
+  --bg-hover: #EAE6D8;
+
+  --border-default: #D8D3C4;
+  --border-strong: #BEB7A4;
+
+  --text-primary: #1A1A17;
+  --text-secondary: #57554B;
+  --text-muted: #736F62;
+
+  /* Coordinated Light-Mode Monokai Accents */
+  --accent: #D96B00;
+  --accent-hover: #B85A00;
+  --accent-ink: #FFFFFF;
+  --accent-soft: rgba(217, 107, 0, 0.12);
+  --accent-ring: rgba(217, 107, 0, 0.28);
+
+  --lime: #4E8A00;
+  --lime-soft: rgba(78, 138, 0, 0.12);
+  --lime-border: rgba(78, 138, 0, 0.38);
+
+  --coral: #D61F69;
+  --coral-soft: rgba(214, 31, 105, 0.11);
+  --coral-border: rgba(214, 31, 105, 0.38);
+
+  --cyan: #007F99;
+  --cyan-soft: rgba(0, 127, 153, 0.11);
+  --cyan-border: rgba(0, 127, 153, 0.38);
+
+  --yellow: #B48200;
+  --yellow-soft: rgba(180, 130, 0, 0.13);
+  --yellow-border: rgba(180, 130, 0, 0.38);
+
+  --violet: #7A42E6;
+  --violet-soft: rgba(122, 66, 230, 0.11);
+  --violet-border: rgba(122, 66, 230, 0.38);
+
+  /* Semantic Aliases */
+  --teal: var(--lime);
+  --teal-text: var(--lime);
+  --teal-soft: var(--lime-soft);
+  --success: var(--lime);
+  --success-text: var(--lime);
+  --success-soft: var(--lime-soft);
+  --warning: var(--yellow);
+  --warning-text: var(--yellow);
+  --warning-soft: var(--yellow-soft);
+  --danger: var(--coral);
+  --danger-text: var(--coral);
+  --danger-soft: var(--coral-soft);
+  --info: var(--cyan);
+  --info-text: var(--cyan);
+  --info-soft: var(--cyan-soft);
+  --neutral-soft: var(--bg-subtle);
+  --neutral-text: var(--text-secondary);
+
+  /* Typography */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: var(--font-sans);
+
+  /* Spacing Scale (4px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* Crisp Micro-Geometry */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-full: 9999px;
+
+  /* Neutral Warm Shadows (Zero Blue) */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.07);
+  --shadow-md: 0 10px 26px rgba(0, 0, 0, 0.12);
+  --shadow-drawer: -10px 0 28px rgba(0, 0, 0, 0.14);
+  --backdrop-bg: rgba(10, 10, 10, 0.45);
+
+  /* Layout Dimensions */
+  --sidebar-width: 284px;
+  --sidebar-collapsed-width: 80px;
+  --topbar-height: 76px;
+  --drawer-width: 560px;
+
+  /* Transitions */
+  --transition-fast: 140ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-base: 210ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Z-index Hierarchy */
+  --z-sticky: 20;
+  --z-sidebar: 30;
+  --z-dropdown: 40;
+  --z-backdrop: 50;
+  --z-drawer: 60;
+  --z-modal: 70;
+  --z-toast: 80;
+}
+
+[data-theme="dark"] {
+  /* Dark Mode: True Black + Warm Monokai Obsidian (Zero Blue) */
+  --bg-canvas: #0A0A0A;
+  --bg-chrome: #111110;
+  --bg-surface: #171715;
+  --bg-subtle: #21211E;
+  --bg-hover: #252522;
+
+  --border-default: #2C2C27;
+  --border-strong: #3F3E37;
+
+  --text-primary: #F8F8F2;
+  --text-secondary: #C8C7BC;
+  --text-muted: #969486;
+
+  /* Coordinated Monokai Accents */
+  --accent: #FD971F;
+  --accent-hover: #FFAB45;
+  --accent-ink: #0A0A0A;
+  --accent-soft: rgba(253, 151, 31, 0.15);
+  --accent-ring: rgba(253, 151, 31, 0.32);
+
+  --lime: #A6E22E;
+  --lime-soft: rgba(166, 226, 46, 0.14);
+  --lime-border: rgba(166, 226, 46, 0.45);
+
+  --coral: #F92672;
+  --coral-soft: rgba(249, 38, 114, 0.13);
+  --coral-border: rgba(249, 38, 114, 0.45);
+
+  --cyan: #66D9EF;
+  --cyan-soft: rgba(102, 217, 239, 0.12);
+  --cyan-border: rgba(102, 217, 239, 0.40);
+
+  --yellow: #E6DB74;
+  --yellow-soft: rgba(230, 219, 116, 0.14);
+  --yellow-border: rgba(230, 219, 116, 0.42);
+
+  --violet: #AE81FF;
+  --violet-soft: rgba(174, 129, 255, 0.13);
+  --violet-border: rgba(174, 129, 255, 0.42);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-sm: 0 3px 8px rgba(0, 0, 0, 0.55);
+  --shadow-md: 0 14px 32px rgba(0, 0, 0, 0.72);
+  --shadow-drawer: -12px 0 32px rgba(0, 0, 0, 0.78);
+  --backdrop-bg: rgba(0, 0, 0, 0.74);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--text-primary);
+  background-color: var(--bg-canvas);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+h1, h2, h3, h4 {
+  margin: 0;
+  font-family: inherit;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+p {
+  margin: 0;
+}
+
+.tabular-nums {
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.mono {
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  body > *:not(#print-invoice-root) {
+    display: none !important;
+  }
+  #print-invoice-root {
+    display: block !important;
+    background: #FFFFFF;
+    color: #1A1A17;
+    padding: 24px;
+  }
+}

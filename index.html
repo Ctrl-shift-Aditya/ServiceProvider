@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VidyaEdge Partner — Educator &amp; Institute Portal</title>
+  <link rel="preload" href="fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <script defer src="js/mockData.js"></script>
+  <script defer src="js/utils.js"></script>
+  <script defer src="js/store.js"></script>
+  <script defer src="js/charts.js"></script>
+  <script defer src="js/views/dashboard.js"></script>
+  <script defer src="js/views/jobs.js"></script>
+  <script defer src="js/views/calendar.js"></script>
+  <script defer src="js/views/services.js"></script>
+  <script defer src="js/views/earnings.js"></script>
+  <script defer src="js/views/messages.js"></script>
+  <script defer src="js/views/reviews.js"></script>
+  <script defer src="js/views/analytics.js"></script>
+  <script defer src="js/views/team.js"></script>
+  <script defer src="js/views/settings.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <div id="app-shell" class="app-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Collapsible Left Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-header">
+        <a href="#dashboard" class="brand-lockup" id="brand-link">
+          <span class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+              <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name" id="sidebar-brand-name">VidyaEdge Partner</span>
+            <span class="brand-badge" id="sidebar-partner-tier">Verified Educator • Top Mentor</span>
+          </span>
+        </a>
+        <button type="button" class="icon-btn sidebar-collapse-btn" id="sidebar-collapse-btn" title="Collapse sidebar" aria-label="Collapse sidebar">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav">
+        <a href="#dashboard" class="nav-item" data-route="dashboard">
+          <span class="nav-icon" data-icon="layout-dashboard"></span>
+          <span class="nav-label">Educator Overview</span>
+        </a>
+
+        <div class="nav-group" data-group="teaching">
+          <button type="button" class="nav-group-toggle">
+            <span class="nav-icon" data-icon="graduation-cap"></span>
+            <span class="nav-label">Teaching</span>
+          </button>
+          <div class="nav-group-items">
+            <a href="#sessions" class="nav-item" data-route="sessions">
+              <span class="nav-icon" data-icon="video"></span>
+              <span class="nav-label">Session</span>
+              <span class="nav-badge" id="badge-pending-sessions" hidden>0</span>
+            </a>
+            <a href="#timetable" class="nav-item" data-route="timetable">
+              <span class="nav-icon" data-icon="calendar"></span>
+              <span class="nav-label">Timetable</span>
+            </a>
+            <a href="#inbox" class="nav-item" data-route="inbox">
+              <span class="nav-icon" data-icon="message-square"></span>
+              <span class="nav-label">Communication</span>
+              <span class="nav-badge" id="badge-unread-messages" hidden>0</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="nav-group" data-group="academy">
+          <button type="button" class="nav-group-toggle">
+            <span class="nav-icon" data-icon="book-open"></span>
+            <span class="nav-label">Academy</span>
+          </button>
+          <div class="nav-group-items">
+            <a href="#courses" class="nav-item" data-route="courses">
+              <span class="nav-icon" data-icon="book-open"></span>
+              <span class="nav-label">Courses &amp; Cohort</span>
+            </a>
+            <a href="#tuition" class="nav-item" data-route="tuition">
+              <span class="nav-icon" data-icon="wallet"></span>
+              <span class="nav-label">Payout</span>
+            </a>
+            <a href="#faculty" class="nav-item" data-route="faculty">
+              <span class="nav-icon" data-icon="users"></span>
+              <span class="nav-label">Faculty Management</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="nav-group" data-group="growth">
+          <button type="button" class="nav-group-toggle">
+            <span class="nav-icon" data-icon="bar-chart-2"></span>
+            <span class="nav-label">Growth</span>
+          </button>
+          <div class="nav-group-items">
+            <a href="#reviews" class="nav-item" data-route="reviews">
+              <span class="nav-icon" data-icon="star"></span>
+              <span class="nav-label">Review / Inquiry</span>
+            </a>
+            <a href="#insights" class="nav-item" data-route="insights">
+              <span class="nav-icon" data-icon="bar-chart-2"></span>
+              <span class="nav-label">Revenue Insight</span>
+            </a>
+            <a href="#profile-management" class="nav-item" data-route="profile-management">
+              <span class="nav-icon" data-icon="shield"></span>
+              <span class="nav-label">Profile Management</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-label">Account</div>
+          <a href="#settings" class="nav-item" data-route="settings">
+            <span class="nav-icon" data-icon="settings"></span>
+            <span class="nav-label">Academy Profile</span>
+          </a>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="availability-card" id="sidebar-availability-card">
+          <div class="availability-info">
+            <div class="availability-title-row">
+              <span class="status-dot" id="sidebar-status-dot"></span>
+              <span class="availability-label" id="sidebar-status-label">Accepting Enrolments</span>
+            </div>
+            <p class="availability-sub" id="sidebar-status-sub">Trials &amp; new seats open</p>
+          </div>
+          <label class="switch" title="Toggle accepting new enrolments and trial bookings">
+            <input type="checkbox" id="online-status-toggle" checked />
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="main-column">
+      <!-- Sticky Topbar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-label="Open navigation">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+          <div class="page-heading">
+            <div class="breadcrumb" id="topbar-breadcrumb">VidyaEdge Partner / Teaching</div>
+            <h1 class="page-title" id="topbar-title">Educator Overview</h1>
+          </div>
+        </div>
+
+        <div class="topbar-center">
+          <div class="global-search" id="global-search-wrap">
+            <span class="global-search-icon" data-icon="search"></span>
+            <input
+              type="search"
+              id="global-search-input"
+              class="global-search-input"
+              placeholder="Search students, courses, sessions, faculty..."
+              autocomplete="off"
+              aria-label="Global search"
+            />
+            <kbd class="search-kbd">/</kbd>
+            <div class="dropdown-panel search-results-dropdown" id="global-search-results" hidden></div>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="topbar-status-pill" id="topbar-status-pill" title="Enrolment &amp; trial intake status">
+            <span class="status-dot" id="topbar-status-dot"></span>
+            <span id="topbar-status-text">Enrolments Open</span>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-sm" id="topbar-quick-action">
+            <span data-icon="plus"></span>
+            <span id="topbar-quick-action-label">Schedule Session</span>
+          </button>
+
+          <!-- Notification Bell -->
+          <div class="popover-anchor" id="notification-anchor">
+            <button type="button" class="icon-btn" id="notification-btn" aria-label="Notifications" title="Notifications">
+              <span data-icon="bell"></span>
+              <span class="icon-badge" id="notification-badge" hidden>0</span>
+            </button>
+            <div class="dropdown-panel notification-dropdown" id="notification-dropdown" hidden></div>
+          </div>
+
+          <!-- Theme Toggle -->
+          <button type="button" class="icon-btn" id="theme-toggle-btn" aria-label="Toggle Light/Dark Theme" title="Toggle Light/Dark theme">
+            <span id="theme-toggle-icon" data-icon="moon"></span>
+          </button>
+
+          <!-- Profile Menu -->
+          <div class="popover-anchor" id="profile-anchor">
+            <button type="button" class="profile-trigger" id="profile-menu-btn" aria-haspopup="true" aria-expanded="false">
+              <span class="avatar avatar-sm" id="topbar-avatar">AD</span>
+              <span class="profile-trigger-meta">
+                <span class="profile-trigger-name" id="topbar-owner-name">Dr. Ananya Deshmukh</span>
+                <span class="profile-trigger-biz" id="topbar-biz-name">Horizon Learning Academy</span>
+              </span>
+              <span class="chevron-icon" data-icon="chevron-down"></span>
+            </button>
+            <div class="dropdown-panel profile-dropdown" id="profile-dropdown" hidden></div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Dynamic Route Content -->
+      <main id="view-root" class="view-root" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <!-- Slide-Over Detail Drawer Root -->
+  <div id="drawer-backdrop" class="overlay-backdrop" hidden></div>
+  <aside id="drawer-root" class="slide-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden></aside>
+
+  <!-- Centered Modal Root -->
+  <div id="modal-backdrop" class="overlay-backdrop modal-backdrop" hidden>
+    <div id="modal-root" class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title"></div>
+  </div>
+
+  <!-- Toast Notification Stack -->
+  <div id="toast-root" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Dedicated Print Container for GST Tuition Receipt -->
+  <div id="print-invoice-root" class="print-only" aria-hidden="true"></div>
+</body>
+</html>
