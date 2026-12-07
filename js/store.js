@@ -6,6 +6,25 @@
   var listeners = [];
   var state = loadState();
 
+  function ensurePublicProfileState(parsed) {
+    var seed = App.MockData.createPublicProfileSeed();
+    if (!parsed.publicProfile || typeof parsed.publicProfile !== 'object') {
+      parsed.publicProfile = seed;
+      return parsed;
+    }
+    var pp = parsed.publicProfile;
+    pp.appearance = Object.assign({}, seed.appearance, pp.appearance || {});
+    pp.identity = Object.assign({}, seed.identity, pp.identity || {});
+    pp.availabilityPrefs = Object.assign({}, seed.availabilityPrefs, pp.availabilityPrefs || {});
+    pp.sectionMeta = Object.assign({}, seed.sectionMeta, pp.sectionMeta || {});
+    ['services', 'experience', 'education', 'credentials', 'portfolio', 'externalTestimonials', 'socialLinks', 'skills', 'faqs'].forEach(function (k) {
+      if (!Array.isArray(pp[k])) pp[k] = seed[k];
+    });
+    if (!pp.slug) pp.slug = seed.slug;
+    if (!pp.publishStatus) pp.publishStatus = 'published';
+    return parsed;
+  }
+
   function loadState() {
     try {
       LEGACY_KEYS.forEach(function (k) { localStorage.removeItem(k); });
@@ -13,7 +32,7 @@
       if (raw) {
         var parsed = JSON.parse(raw);
         if (parsed && parsed.version === 3 && Array.isArray(parsed.sessions)) {
-          return parsed;
+          return ensurePublicProfileState(parsed);
         }
       }
     } catch (e) {
@@ -32,10 +51,10 @@
     }
   }
 
-  function commit() {
+  function commit(meta) {
     saveState(state);
     listeners.forEach(function (fn) {
-      try { fn(state); } catch (e) { /* continue notifying */ }
+      try { fn(state, meta || {}); } catch (e) { /* continue notifying */ }
     });
   }
 
@@ -506,6 +525,137 @@
     commit();
   }
 
+  // Public Profile Management Mutations
+  function markPublicProfileDraft() {
+    state.publicProfile.publishStatus = 'draft';
+    state.publicProfile.lastSavedAt = new Date().toISOString();
+  }
+
+  function updatePublicIdentity(patch, meta) {
+    Object.assign(state.publicProfile.identity, patch);
+    if (patch.displayName) {
+      state.profile.businessName = patch.displayName;
+    }
+    if (patch.about !== undefined) {
+      state.profile.bio = patch.about;
+    }
+    if (Array.isArray(patch.languages)) {
+      state.profile.languages = patch.languages;
+    }
+    if (patch.experienceYears !== undefined) {
+      state.profile.experienceYears = Number(patch.experienceYears) || 0;
+    }
+    if (patch.location !== undefined) {
+      state.profile.location = patch.location;
+    }
+    markPublicProfileDraft();
+    commit(meta);
+  }
+
+  function updatePublicAppearance(patch, meta) {
+    Object.assign(state.publicProfile.appearance, patch);
+    markPublicProfileDraft();
+    commit(meta);
+  }
+
+  function updatePublicAvailabilityPrefs(patch, meta) {
+    Object.assign(state.publicProfile.availabilityPrefs, patch);
+    if (typeof patch.acceptingClients === 'boolean') {
+      state.isOnline = patch.acceptingClients;
+    }
+    markPublicProfileDraft();
+    commit(meta);
+  }
+
+  function togglePublicSectionVisibility(sectionKey, meta) {
+    var sec = state.publicProfile.sectionMeta[sectionKey];
+    if (!sec) return;
+    sec.visible = !sec.visible;
+    markPublicProfileDraft();
+    commit(meta);
+  }
+
+  function getOrderedPublicSectionKeys() {
+    var meta = state.publicProfile.sectionMeta;
+    return Object.keys(meta).sort(function (a, b) {
+      return (meta[a].order || 0) - (meta[b].order || 0);
+    });
+  }
+
+  function movePublicSectionOrder(sectionKey, direction, meta) {
+    var keys = getOrderedPublicSectionKeys();
+    var idx = keys.indexOf(sectionKey);
+    var targetIdx = idx + direction;
+    if (idx === -1 || targetIdx < 0 || targetIdx >= keys.length) return false;
+    var tmp = keys[idx];
+    keys[idx] = keys[targetIdx];
+    keys[targetIdx] = tmp;
+    keys.forEach(function (k, i) {
+      state.publicProfile.sectionMeta[k].order = i;
+    });
+    markPublicProfileDraft();
+    commit(meta);
+    return true;
+  }
+
+  function savePublicItem(listKey, itemData, meta) {
+    var list = state.publicProfile[listKey];
+    if (!Array.isArray(list)) return null;
+    if (itemData.id) {
+      var existing = list.find(function (it) { return it.id === itemData.id; });
+      if (existing) {
+        Object.assign(existing, itemData);
+        markPublicProfileDraft();
+        commit(meta);
+        return existing;
+      }
+    }
+    var created = Object.assign({ id: App.Utils.uid(listKey.slice(0, 4)) }, itemData);
+    list.push(created);
+    markPublicProfileDraft();
+    commit(meta);
+    return created;
+  }
+
+  function deletePublicItem(listKey, itemId, meta) {
+    var list = state.publicProfile[listKey];
+    if (!Array.isArray(list)) return;
+    state.publicProfile[listKey] = list.filter(function (it) { return it.id !== itemId; });
+    markPublicProfileDraft();
+    commit(meta);
+  }
+
+  function movePublicItem(listKey, itemId, direction, meta) {
+    var list = state.publicProfile[listKey];
+    if (!Array.isArray(list)) return false;
+    var idx = list.findIndex(function (it) { return it.id === itemId; });
+    var targetIdx = idx + direction;
+    if (idx === -1 || targetIdx < 0 || targetIdx >= list.length) return false;
+    var tmp = list[idx];
+    list[idx] = list[targetIdx];
+    list[targetIdx] = tmp;
+    markPublicProfileDraft();
+    commit(meta);
+    return true;
+  }
+
+  function togglePublicItemFlag(listKey, itemId, flagName, meta) {
+    var list = state.publicProfile[listKey];
+    if (!Array.isArray(list)) return;
+    var item = list.find(function (it) { return it.id === itemId; });
+    if (!item) return;
+    item[flagName] = !item[flagName];
+    markPublicProfileDraft();
+    commit(meta);
+  }
+
+  function publishPublicProfile(meta) {
+    state.publicProfile.publishStatus = 'published';
+    state.publicProfile.lastPublishedAt = new Date().toISOString();
+    state.publicProfile.lastSavedAt = state.publicProfile.lastPublishedAt;
+    commit(meta);
+  }
+
   App.Store = {
     getState: getState,
     subscribe: subscribe,
@@ -546,6 +696,17 @@
     simulateKycUpload: simulateKycUpload,
     setDefaultPayoutAccount: setDefaultPayoutAccount,
     addPayoutAccount: addPayoutAccount,
-    updatePreferences: updatePreferences
+    updatePreferences: updatePreferences,
+    updatePublicIdentity: updatePublicIdentity,
+    updatePublicAppearance: updatePublicAppearance,
+    updatePublicAvailabilityPrefs: updatePublicAvailabilityPrefs,
+    togglePublicSectionVisibility: togglePublicSectionVisibility,
+    getOrderedPublicSectionKeys: getOrderedPublicSectionKeys,
+    movePublicSectionOrder: movePublicSectionOrder,
+    savePublicItem: savePublicItem,
+    deletePublicItem: deletePublicItem,
+    movePublicItem: movePublicItem,
+    togglePublicItemFlag: togglePublicItemFlag,
+    publishPublicProfile: publishPublicProfile
   };
 })(window.App = window.App || {});

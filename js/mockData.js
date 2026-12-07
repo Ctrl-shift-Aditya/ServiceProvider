@@ -25,6 +25,307 @@
     categories: ['Live Cohorts', '1-on-1 Tutoring', 'Recorded Courses', 'Test Series', 'Workshops']
   };
 
+  var SIMILAR_PROVIDERS = [
+    {
+      id: 'sp-peer-1',
+      name: 'Prof. Vikramaditya Rao',
+      initials: 'VR',
+      specialty: 'Quantitative Finance & Python Modeling',
+      location: 'Bengaluru • Online',
+      rating: 4.9,
+      reviewCount: 118,
+      verified: true,
+      startingPrice: 1800,
+      summary: 'Ex-quant researcher helping professionals transition into Python analytics, algorithmic modeling, and interview readiness.'
+    },
+    {
+      id: 'sp-peer-2',
+      name: 'Sankalp STEM Mentors',
+      initials: 'SS',
+      specialty: 'JEE Physics, Chemistry & Olympiad Coaching',
+      location: 'Hyderabad • Hybrid',
+      rating: 4.8,
+      reviewCount: 204,
+      verified: true,
+      startingPrice: 4500,
+      summary: 'Small-cohort concept clinics and weekly diagnostic mocks for Class 11–12 JEE & BITSAT aspirants.'
+    },
+    {
+      id: 'sp-peer-3',
+      name: 'Niharika Sen',
+      initials: 'NS',
+      specialty: 'SQL, Tableau & Product Analytics',
+      location: 'Mumbai • Online',
+      rating: 4.9,
+      reviewCount: 89,
+      verified: true,
+      startingPrice: 1299,
+      summary: 'Hands-on portfolio sprint coach specializing in product metrics, A/B testing case studies, and BI storytelling.'
+    }
+  ];
+
+  function createPublicProfileSeed() {
+    return {
+      publishStatus: 'published',
+      lastSavedAt: offsetTimestampISO(-1),
+      lastPublishedAt: offsetTimestampISO(-1),
+      slug: 'horizon-learning-academy',
+      appearance: {
+        accentPreset: 'orange',
+        coverPreset: 'cover-grid-amber',
+        coverDataUrl: '',
+        avatarDataUrl: ''
+      },
+      identity: {
+        displayName: 'Horizon Learning Academy',
+        headline: 'Ph.D.-Led Data Analytics, Python & JEE/CBSE STEM Mentorship',
+        primaryCategory: 'Data Science & STEM Education',
+        shortIntro: 'Practical, outcome-focused cohorts and 1-on-1 mentorship led by Dr. Ananya Deshmukh—helping 2,400+ learners master Python, SQL, and competitive Physics & Mathematics.',
+        about: 'Horizon Learning Academy bridges academic rigor with real-world problem solving. Whether you are preparing for campus tech interviews, transitioning into Data Analytics, or targeting 95%+ in JEE & CBSE Board exams, our small-group cohorts emphasize live code reviews, structured feedback, and measurable outcomes.\n\nEvery learner receives recorded session replays, curated practice sheets, and direct mentor office hours.',
+        location: 'Pune, India',
+        serviceMode: 'hybrid',
+        languages: ['English', 'Hindi', 'Marathi'],
+        experienceYears: 11
+      },
+      sectionMeta: {
+        services:     { visible: true, order: 0 },
+        about:        { visible: true, order: 1 },
+        skills:       { visible: true, order: 2 },
+        portfolio:    { visible: true, order: 3 },
+        experience:   { visible: true, order: 4 },
+        education:    { visible: true, order: 5 },
+        credentials:  { visible: true, order: 6 },
+        testimonials: { visible: true, order: 7 },
+        availability: { visible: true, order: 8 },
+        faqs:         { visible: true, order: 9 },
+        social:       { visible: true, order: 10 }
+      },
+      services: [
+        {
+          id: 'psrv-1',
+          title: 'Full-Stack Data Analytics Bootcamp',
+          category: 'Live Cohorts',
+          shortDesc: '8-week live cohort covering SQL, Python Pandas, Power BI dashboards, and capstone reviews.',
+          detailedDesc: 'Includes 24 live interactive classes, weekly graded datasets, and 1-on-1 mock analyst interviews.',
+          inclusions: ['24 live classes + HD recordings', '3 real-world capstone projects', '1-on-1 resume & SQL portfolio review'],
+          deliveryMode: 'online',
+          pricingModel: 'fixed',
+          price: 14999,
+          durationLabel: '8 Weeks',
+          tags: ['SQL', 'Python', 'Power BI'],
+          imageDataUrl: '',
+          featured: true
+        },
+        {
+          id: 'psrv-2',
+          title: '1-on-1 Python & DSA Mentorship',
+          category: '1-on-1 Tutoring',
+          shortDesc: 'Personalized coding drills, recursion walkthroughs, and interview prep tailored to your pace.',
+          detailedDesc: 'Diagnostic baseline assessment followed by weekly live debugging and curated LeetCode-style sets.',
+          inclusions: ['60-min live 1-on-1 session', 'Custom practice sheet', 'Async code review via inbox'],
+          deliveryMode: 'both',
+          pricingModel: 'starting_at',
+          price: 1499,
+          durationLabel: '60 mins / session',
+          tags: ['Python', 'DSA', 'Interview Prep'],
+          imageDataUrl: '',
+          featured: true
+        },
+        {
+          id: 'psrv-3',
+          title: 'Custom Institutional / Corporate Analytics Workshop',
+          category: 'Workshops',
+          shortDesc: 'Tailored SQL, Excel, and BI upskilling sprints for college departments or analyst teams.',
+          detailedDesc: 'Curriculum customized around your team datasets, schedule, and skill benchmarks.',
+          inclusions: ['Pre-workshop skill audit', 'Custom dataset & workbook', 'Completion assessment report'],
+          deliveryMode: 'both',
+          pricingModel: 'quote',
+          price: null,
+          durationLabel: '2–5 Days (Flexible)',
+          tags: ['Corporate Training', 'Power BI', 'Custom Syllabus'],
+          imageDataUrl: '',
+          featured: false
+        }
+      ],
+      experience: [
+        {
+          id: 'exp-1',
+          organization: 'Horizon Learning Academy',
+          role: 'Founder & Lead STEM / Data Science Educator',
+          startDate: '2019-06',
+          endDate: '',
+          current: true,
+          responsibilities: 'Design cohort curricula, lead live Python/SQL bootcamps, and oversee faculty mentorship quality.',
+          accomplishments: 'Mentored 2,400+ learners with 4.9★ average rating and 420+ verified career/exam placements.'
+        },
+        {
+          id: 'exp-2',
+          organization: 'FinSight Analytics Labs',
+          role: 'Lead Data Scientist',
+          startDate: '2016-07',
+          endDate: '2019-05',
+          current: false,
+          responsibilities: 'Led a 9-person analytics team building credit-risk models and executive BI pipelines.',
+          accomplishments: 'Reduced reporting latency by 62% and mentored 18 junior analysts into senior roles.'
+        }
+      ],
+      education: [
+        {
+          id: 'edu-1',
+          institution: 'IIT Bombay',
+          degree: 'Ph.D.',
+          field: 'Computer Science & Machine Learning',
+          startYear: '2012',
+          endYear: '2016',
+          description: 'Doctoral research in applied statistical learning and interpretable data pipelines.',
+          url: ''
+        },
+        {
+          id: 'edu-2',
+          institution: 'College of Engineering, Pune (COEP)',
+          degree: 'B.Tech',
+          field: 'Computer Engineering',
+          startYear: '2008',
+          endYear: '2012',
+          description: 'Graduated with First Class Distinction; Teaching Assistant for Algorithms.',
+          url: ''
+        }
+      ],
+      credentials: [
+        {
+          id: 'cred-1',
+          name: 'Ph.D. Degree & Academic Identity Verification',
+          issuer: 'VidyaEdge Trust & Safety (IIT Bombay Record)',
+          issueDate: '2016-08',
+          expiryDate: '',
+          credentialId: 'PHD-CS-2016-IITB',
+          verificationUrl: '',
+          docName: 'IITB_Doctoral_Certificate.pdf',
+          docPreviewUrl: '',
+          verificationStatus: 'verified'
+        },
+        {
+          id: 'cred-2',
+          name: 'Microsoft Certified: Power BI Data Analyst Associate',
+          issuer: 'Microsoft',
+          issueDate: '2024-03',
+          expiryDate: '2027-03',
+          credentialId: 'MS-PL300-88412',
+          verificationUrl: 'https://learn.microsoft.com/',
+          docName: 'PL300_Badge.png',
+          docPreviewUrl: '',
+          verificationStatus: 'verification_pending'
+        },
+        {
+          id: 'cred-3',
+          name: 'CBSE Senior Secondary Pedagogy Fellowship',
+          issuer: 'National Educator Guild',
+          issueDate: '2022-11',
+          expiryDate: '',
+          credentialId: 'NEG-2022-419',
+          verificationUrl: '',
+          docName: 'Pedagogy_Fellowship.pdf',
+          docPreviewUrl: '',
+          verificationStatus: 'submitted'
+        },
+        {
+          id: 'cred-4',
+          name: 'Advanced SQL & Warehouse Modeling Workshop Lead',
+          issuer: 'Pune Data Practitioners Forum',
+          issueDate: '2023-05',
+          expiryDate: '',
+          credentialId: '',
+          verificationUrl: '',
+          docName: '',
+          docPreviewUrl: '',
+          verificationStatus: 'not_verified'
+        }
+      ],
+      portfolio: [
+        {
+          id: 'port-1',
+          title: 'Retail Cohort SQL & Power BI Revenue Suite',
+          category: 'Analytics Curriculum',
+          shortDesc: 'End-to-end multi-table retail dataset and executive retention dashboard used in our flagship cohort.',
+          role: 'Lead Architect & Instructor',
+          tools: ['PostgreSQL', 'Power BI', 'DAX'],
+          outcome: 'Adopted by 140+ learners; 38 alumni showcased this project in analyst interviews.',
+          projectUrl: 'https://github.com/',
+          videoUrl: '',
+          coverDataUrl: '',
+          galleryUrls: [],
+          featured: true
+        },
+        {
+          id: 'port-2',
+          title: 'Interactive JEE Mechanics Visual Derivation Pack',
+          category: 'STEM Pedagogy',
+          shortDesc: 'Step-by-step rotational dynamics and electrostatics problem-solving playbook for rank boosters.',
+          role: 'Curriculum Co-Author',
+          tools: ['LaTeX', 'Python Matplotlib', 'Diagnostic Rubrics'],
+          outcome: 'Helped 2025 cohort students improve physics mock accuracy by 28% in 6 weeks.',
+          projectUrl: '',
+          videoUrl: 'https://www.youtube.com/',
+          coverDataUrl: '',
+          galleryUrls: [],
+          featured: true
+        }
+      ],
+      externalTestimonials: [
+        {
+          id: 'ext-1',
+          authorName: 'Arvind Subramanian',
+          authorRole: 'Engineering Manager, CloudScale India',
+          text: 'We engaged Dr. Ananya for a 4-day SQL & BI upskilling sprint for 22 associate analysts. Her clarity and live debugging sessions elevated our team output within two weeks.',
+          photoDataUrl: '',
+          sourceUrl: 'https://www.linkedin.com/',
+          authorized: true
+        }
+      ],
+      socialLinks: [
+        { id: 'soc-1', platform: 'Website', label: 'Horizon Academy Site', url: 'https://horizonacademy.in' },
+        { id: 'soc-2', platform: 'LinkedIn', label: 'LinkedIn', url: 'https://www.linkedin.com/' },
+        { id: 'soc-3', platform: 'GitHub', label: 'GitHub Curriculum', url: 'https://github.com/' },
+        { id: 'soc-4', platform: 'YouTube', label: 'Free Demo Lectures', url: 'https://www.youtube.com/' }
+      ],
+      skills: [
+        { id: 'sk-1', name: 'Data Analytics & SQL', category: 'Data & Code', primary: true },
+        { id: 'sk-2', name: 'Python & DSA', category: 'Data & Code', primary: true },
+        { id: 'sk-3', name: 'Power BI & DAX', category: 'Data & Code', primary: true },
+        { id: 'sk-4', name: 'JEE Physics', category: 'STEM Prep', primary: false },
+        { id: 'sk-5', name: 'CBSE Class 12 Maths', category: 'STEM Prep', primary: false },
+        { id: 'sk-6', name: 'CAT Quant & DI/LR', category: 'STEM Prep', primary: false },
+        { id: 'sk-7', name: 'Interview Coaching', category: 'Mentorship', primary: false }
+      ],
+      availabilityPrefs: {
+        acceptingClients: true,
+        statusLabel: 'Accepting New Cohorts & 1-on-1 Trials',
+        responseTime: 'Within 2 hours',
+        preferredMode: 'Online Live & Pune Hybrid',
+        serviceAreas: 'Pan-India (Online) • Pune (Onsite)',
+        leadTime: '24 hours advance booking',
+        workingHours: 'Mon–Sat, 9:00 AM – 8:30 PM IST'
+      },
+      faqs: [
+        {
+          id: 'faq-1',
+          question: 'Do I get class recordings if I miss a live session?',
+          answer: 'Yes. Every live cohort and 1-on-1 session includes HD video replay, annotated slides, and dataset links within 2 hours of class completion.'
+        },
+        {
+          id: 'faq-2',
+          question: 'Can I book a diagnostic trial before joining a full cohort?',
+          answer: 'Yes! You can request a 1-on-1 trial session or consultation to assess your current level and get a personalized learning roadmap.'
+        },
+        {
+          id: 'faq-3',
+          question: 'What background do I need for the Data Analytics Bootcamp?',
+          answer: 'No prior coding experience is mandatory. Basic comfort with spreadsheets and logical problem-solving is enough to start.'
+        }
+      ]
+    };
+  }
+
   function createSeedState() {
     var today = offsetDateISO(0);
     var tomorrow = offsetDateISO(1);
@@ -781,13 +1082,16 @@
       payouts: payouts,
       conversations: conversations,
       reviews: reviews,
-      notifications: notifications
+      notifications: notifications,
+      publicProfile: createPublicProfileSeed()
     };
   }
 
   App.MockData = {
     APP_CONFIG: APP_CONFIG,
+    SIMILAR_PROVIDERS: SIMILAR_PROVIDERS,
     offsetDateISO: offsetDateISO,
+    createPublicProfileSeed: createPublicProfileSeed,
     createSeedState: createSeedState
   };
 })(window.App = window.App || {});

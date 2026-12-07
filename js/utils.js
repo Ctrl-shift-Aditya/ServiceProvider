@@ -35,7 +35,21 @@
     'rotate-ccw': '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>',
     'chevron-left': '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>',
     'chevron-right': '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>',
-    'play': '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>'
+    'play': '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>',
+    'eye': '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
+    'eye-off': '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>',
+    'monitor': '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>',
+    'smartphone': '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>',
+    'arrow-up': '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>',
+    'arrow-down': '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>',
+    'globe': '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
+    'external-link': '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
+    'image': '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>',
+    'briefcase': '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>',
+    'help-circle': '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+    'layers': '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+    'check-circle': '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+    'map-pin': '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>'
   };
 
   function icon(name) {
@@ -134,6 +148,9 @@
       processing:   { label: 'Processing',            cls: 'badge-yellow' },
       verified:     { label: 'Verified',              cls: 'badge-lime' },
       under_review: { label: 'Under Review',          cls: 'badge-yellow' },
+      verification_pending: { label: 'Verification Pending', cls: 'badge-yellow' },
+      submitted:    { label: 'Submitted',             cls: 'badge-cyan' },
+      not_verified: { label: 'Not Verified',          cls: 'badge-neutral' },
       available:    { label: 'Available',             cls: 'badge-lime' },
       in_class:     { label: 'In Live Class',         cls: 'badge-coral', pulse: true },
       reviewing:    { label: 'Reviewing Assignments', cls: 'badge-cyan' },
@@ -236,10 +253,46 @@
     );
   }
 
+  var lastModalTrigger = null;
+
+  function isValidHttpUrl(str) {
+    if (!str || typeof str !== 'string') return false;
+    var trimmed = str.trim();
+    if (!/^https?:\/\//i.test(trimmed)) return false;
+    try {
+      var u = new URL(trimmed);
+      return u.protocol === 'http:' || u.protocol === 'https:';
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function readImageFileAsDataUrl(file, maxKb, callback) {
+    if (!file) return;
+    if (!file.type || file.type.indexOf('image/') !== 0) {
+      toast('Please choose a valid image file (PNG, JPG, WebP, SVG).', 'warning');
+      return;
+    }
+    var limitBytes = (maxKb || 900) * 1024;
+    if (file.size > limitBytes) {
+      toast('Image is too large for browser local preview (max ' + (maxKb || 900) + ' KB).', 'warning');
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () {
+      if (typeof callback === 'function') callback(String(reader.result || ''));
+    };
+    reader.onerror = function () {
+      toast('Could not read selected image file.', 'danger');
+    };
+    reader.readAsDataURL(file);
+  }
+
   function openModal(opts) {
     var backdrop = document.getElementById('modal-backdrop');
     var root = document.getElementById('modal-root');
     if (!backdrop || !root) return;
+    lastModalTrigger = document.activeElement;
     root.className = 'modal-dialog' + (opts.large ? ' modal-lg' : '');
     root.innerHTML =
       '<div class="modal-header">' +
@@ -252,6 +305,10 @@
     hydrateIcons(root);
     document.getElementById('modal-close-btn').addEventListener('click', closeModal);
     if (typeof opts.onMount === 'function') opts.onMount(root);
+    var firstFocusable = root.querySelector('input:not([type="hidden"]), select, textarea, button:not(#modal-close-btn)');
+    if (firstFocusable && typeof firstFocusable.focus === 'function') {
+      setTimeout(function () { firstFocusable.focus(); }, 10);
+    }
   }
 
   function closeModal() {
@@ -259,6 +316,10 @@
     var root = document.getElementById('modal-root');
     if (backdrop) backdrop.hidden = true;
     if (root) root.innerHTML = '';
+    if (lastModalTrigger && typeof lastModalTrigger.focus === 'function' && document.body.contains(lastModalTrigger)) {
+      lastModalTrigger.focus();
+    }
+    lastModalTrigger = null;
   }
 
   function openDrawer(opts) {
@@ -312,6 +373,8 @@
     copyToClipboard: copyToClipboard,
     downloadCSV: downloadCSV,
     renderEmptyState: renderEmptyState,
+    isValidHttpUrl: isValidHttpUrl,
+    readImageFileAsDataUrl: readImageFileAsDataUrl,
     openModal: openModal,
     closeModal: closeModal,
     openDrawer: openDrawer,

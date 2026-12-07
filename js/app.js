@@ -16,11 +16,6 @@
   };
 
   App.Views = App.Views || {};
-  App.Views['profile-management'] = {
-    render: function (container) {
-      container.innerHTML = '';
-    }
-  };
 
   var currentRoute = 'dashboard';
 
@@ -102,7 +97,15 @@
     var meta = ROUTE_META[currentRoute];
 
     document.querySelectorAll('.nav-item').forEach(function (el) {
-      el.classList.toggle('active', el.getAttribute('data-route') === currentRoute);
+      var isAct = el.getAttribute('data-route') === currentRoute;
+      el.classList.toggle('active', isAct);
+      if (isAct) {
+        var grp = el.closest('.nav-group');
+        if (grp && !grp.classList.contains('is-open')) {
+          document.querySelectorAll('.nav-group.is-open').forEach(function (g) { g.classList.remove('is-open'); });
+          grp.classList.add('is-open');
+        }
+      }
     });
 
     document.getElementById('topbar-title').textContent = meta.title;
@@ -258,6 +261,7 @@
         '<div class="text-muted">' + U.escapeHTML(state.profile.businessName) + '</div>' +
       '</div>' +
       '<div class="menu-divider"></div>' +
+      '<button type="button" class="menu-item" id="pm-public-profile">' + U.icon('eye') + ' Your Public Profile</button>' +
       '<button type="button" class="menu-item" id="pm-view-profile">' + U.icon('settings') + ' Academy Profile &amp; KYC</button>' +
       '<button type="button" class="menu-item" id="pm-toggle-online">' + U.icon('shield') + ' Intake: ' + (state.isOnline ? 'Open (Pause)' : 'Paused (Open)') + '</button>' +
       '<div class="menu-divider"></div>' +
@@ -265,6 +269,10 @@
 
     U.hydrateIcons(panel);
 
+    document.getElementById('pm-public-profile').addEventListener('click', function () {
+      panel.hidden = true;
+      window.location.hash = '#profile-management';
+    });
     document.getElementById('pm-view-profile').addEventListener('click', function () {
       panel.hidden = true;
       window.location.hash = '#settings';
@@ -302,8 +310,9 @@
     }
     renderCurrentRoute(true);
 
-    S.subscribe(function () {
+    S.subscribe(function (nextState, meta) {
       syncShellChrome();
+      if (meta && meta.skipRouteRerender && currentRoute === 'profile-management') return;
       renderCurrentRoute(false);
     });
 
