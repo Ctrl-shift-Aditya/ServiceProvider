@@ -7,10 +7,6 @@
   var activeInlineVideo = null; // { card, player, mount, hoverTimer, observer, isMuted }
   var globalListenersBound = false;
 
-  function prefersReducedMotion() {
-    return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  }
-
   function setMuteButtonState(card, muted) {
     var U = App.Utils;
     var btn = card ? card.querySelector('.pub-vid-mute-btn') : null;
@@ -844,15 +840,17 @@
         lastPointerType = e.pointerType || 'mouse';
       });
 
-      card.addEventListener('mouseenter', function () {
-        if (lastPointerType === 'touch' || prefersReducedMotion()) return;
+      card.addEventListener('pointerenter', function (e) {
+        if (e.pointerType === 'touch') return;
+        lastPointerType = e.pointerType || 'mouse';
         if (hoverTimer) clearTimeout(hoverTimer);
         hoverTimer = setTimeout(function () {
           startInlinePlay(card, false);
         }, 400);
       });
 
-      card.addEventListener('mouseleave', function () {
+      card.addEventListener('pointerleave', function (e) {
+        if (e.pointerType === 'touch') return;
         if (hoverTimer) {
           clearTimeout(hoverTimer);
           hoverTimer = null;
@@ -884,15 +882,16 @@
           e.preventDefault();
           e.stopPropagation();
           if (!activeInlineVideo || activeInlineVideo.card !== card) {
-            startInlinePlay(card, true);
             return;
           }
           var player = activeInlineVideo.player;
-          if (!player) return;
+          if (!player) {
+            activeInlineVideo.pendingUnmute = !activeInlineVideo.pendingUnmute;
+            return;
+          }
           if (activeInlineVideo.isMuted) {
             try {
               player.unMute();
-              player.playVideo();
               setTimeout(function () {
                 if (!activeInlineVideo || activeInlineVideo.card !== card) return;
                 var stillMuted = typeof player.isMuted === 'function' ? player.isMuted() : true;
