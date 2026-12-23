@@ -1321,6 +1321,11 @@
   cursor: pointer;
 }
 
+.pub-video-stage [hidden],
+.pub-video-modal-wrap [hidden] {
+  display: none !important;
+}
+
 .pub-video-thumb {
   width: 100%;
   height: 100%;

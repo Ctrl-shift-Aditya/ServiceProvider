@@ -663,6 +663,8 @@
             var slot = document.createElement('div');
             mountNode.appendChild(slot);
             modalPlayer = new window.YT.Player(slot, {
+              width: '100%',
+              height: '100%',
               host: 'https://www.youtube-nocookie.com',
               videoId: videoId,
               playerVars: vars,
@@ -687,6 +689,13 @@
                 }
               }
             });
+            try {
+              var mIfr = modalPlayer.getIframe();
+              if (mIfr) {
+                mIfr.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+                mIfr.setAttribute('allowfullscreen', '');
+              }
+            } catch (e) { /* ignore */ }
           });
         },
         onClose: function () {
@@ -771,6 +780,8 @@
         }
 
         ctx.player = new window.YT.Player(slot, {
+          width: '100%',
+          height: '100%',
           host: 'https://www.youtube-nocookie.com',
           videoId: videoId,
           playerVars: vars,
@@ -805,6 +816,13 @@
             }
           }
         });
+        try {
+          var initIfr = ctx.player.getIframe();
+          if (initIfr) {
+            initIfr.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+            initIfr.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
+          }
+        } catch (e) { /* ignore */ }
       });
     }
 
