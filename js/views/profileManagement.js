@@ -3,7 +3,9 @@
 
   var activeSection = 'identity';
   var previewDevice = 'desktop'; // 'desktop' | 'mobile'
+  var previewSourceMode = 'draft'; // 'draft' | 'published'
   var customerPreviewMode = false;
+  var kbGrabbedKey = null;
   var saveStateLabel = 'Saved locally';
 
   var SECTION_DEFS = [
@@ -114,7 +116,7 @@
   function renderCustomerPreview() {
     var previewTarget = document.getElementById('pm-preview-render-root');
     if (!previewTarget) return;
-    App.PublicProfileRenderer.render(previewTarget, App.Store.getState());
+    App.PublicProfileRenderer.render(previewTarget, App.Store.getState(), { mode: previewSourceMode });
   }
 
   function confirmDelete(entityLabel, itemTitle, onConfirm) {
@@ -137,8 +139,8 @@
     var U = App.Utils;
     var pp = state.publicProfile;
     var meta = def.publicKey ? pp.sectionMeta[def.publicKey] : null;
-    var orderedKeys = App.Store.getOrderedPublicSectionKeys();
-    var idx = def.publicKey ? orderedKeys.indexOf(def.publicKey) : -1;
+    var movableKeys = App.Store.getOrderedMovableSectionKeys();
+    var idx = def.publicKey ? movableKeys.indexOf(def.publicKey) : -1;
 
     return (
       '<div class="pm-editor-header">' +
@@ -161,7 +163,7 @@
               '</label>' +
               '<div class="pm-order-btns" role="group" aria-label="Reorder section">' +
                 '<button type="button" class="btn btn-secondary btn-xs" data-sec-move="-1" data-sec-key="' + U.escapeHTML(def.publicKey) + '" aria-label="Move section up" ' + (idx <= 0 ? 'disabled' : '') + '>' + U.icon('arrow-up') + '</button>' +
-                '<button type="button" class="btn btn-secondary btn-xs" data-sec-move="1" data-sec-key="' + U.escapeHTML(def.publicKey) + '" aria-label="Move section down" ' + (idx === -1 || idx >= orderedKeys.length - 1 ? 'disabled' : '') + '>' + U.icon('arrow-down') + '</button>' +
+                '<button type="button" class="btn btn-secondary btn-xs" data-sec-move="1" data-sec-key="' + U.escapeHTML(def.publicKey) + '" aria-label="Move section down" ' + (idx === -1 || idx >= movableKeys.length - 1 ? 'disabled' : '') + '>' + U.icon('arrow-down') + '</button>' +
               '</div>' +
             '</div>'
           : '') +
@@ -1150,6 +1152,7 @@
     if (toggleCustomerBtn) {
       toggleCustomerBtn.addEventListener('click', function () {
         customerPreviewMode = !customerPreviewMode;
+        if (customerPreviewMode) previewSourceMode = 'draft';
         render(container);
       });
     }
@@ -1159,10 +1162,17 @@
       publishBtn.addEventListener('click', function () { openPublishModal(container); });
     }
 
-    // Preview device switcher
+    // Preview device & source mode switchers
     container.querySelectorAll('[data-prev-dev]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         previewDevice = btn.getAttribute('data-prev-dev');
+        render(container);
+      });
+    });
+
+    container.querySelectorAll('[data-prev-src]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        previewSourceMode = btn.getAttribute('data-prev-src');
         render(container);
       });
     });
@@ -1189,13 +1199,155 @@
       });
     });
 
-    // Left section nav
+    // Left section nav clicks
     container.querySelectorAll('[data-nav-sec]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         activeSection = btn.getAttribute('data-nav-sec');
+        kbGrabbedKey = null;
         render(container);
       });
     });
+
+    // Left section nav: Mouse & Touch Pointer Drag-and-Drop + Keyboard Reordering
+    var navEl = container.querySelector('.pm-section-nav');
+    if (navEl) {
+      var dragState = null;
+
+      function clearDropIndicators() {
+        navEl.querySelectorAll('.pm-section-row').forEach(function (r) {
+          r.classList.remove('drop-before', 'drop-after', 'is-dragging');
+        });
+      }
+
+      function computeDropTarget(clientX, clientY, dragKey) {
+        var rows = Array.prototype.slice.call(navEl.querySelectorAll('.pm-section-row[data-draggable-sec="true"]'));
+        if (!rows.length) return null;
+        var isHorizontal = window.innerWidth <= 1024;
+        var best = null;
+        var bestDist = Infinity;
+
+        rows.forEach(function (row) {
+          var rect = row.getBoundingClientRect();
+          var mid = isHorizontal ? (rect.left + rect.width / 2) : (rect.top + rect.height / 2);
+          var pos = isHorizontal ? clientX : clientY;
+          var dist = Math.abs(pos - mid);
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = {
+              row: row,
+              key: row.getAttribute('data-sec-key'),
+              insertBefore: pos < mid
+            };
+          }
+        });
+
+        if (!best || best.key === dragKey) return null;
+        return best;
+      }
+
+      navEl.querySelectorAll('.pm-drag-handle').forEach(function (handle) {
+        handle.addEventListener('pointerdown', function (e) {
+          if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+          e.preventDefault();
+          e.stopPropagation();
+          kbGrabbedKey = null;
+
+          var row = handle.closest('.pm-section-row[data-draggable-sec="true"]');
+          if (!row) return;
+          var dragKey = row.getAttribute('data-sec-key');
+          row.classList.add('is-dragging');
+
+          dragState = {
+            dragKey: dragKey,
+            targetKey: null,
+            insertBefore: true
+          };
+
+          var onMove = function (ev) {
+            if (!dragState) return;
+            clearDropIndicators();
+            row.classList.add('is-dragging');
+            var hit = computeDropTarget(ev.clientX, ev.clientY, dragState.dragKey);
+            if (hit) {
+              dragState.targetKey = hit.key;
+              dragState.insertBefore = hit.insertBefore;
+              hit.row.classList.add(hit.insertBefore ? 'drop-before' : 'drop-after');
+            } else {
+              dragState.targetKey = null;
+            }
+          };
+
+          var onEnd = function () {
+            document.removeEventListener('pointermove', onMove);
+            document.removeEventListener('pointerup', onEnd);
+            document.removeEventListener('pointercancel', onEnd);
+            clearDropIndicators();
+            if (dragState && dragState.targetKey) {
+              var moved = S.reorderPublicSection(
+                dragState.dragKey,
+                dragState.targetKey,
+                dragState.insertBefore,
+                { skipRouteRerender: true }
+              );
+              if (moved) {
+                announceStatus('Section order updated in draft');
+                render(container);
+              }
+            }
+            dragState = null;
+          };
+
+          document.addEventListener('pointermove', onMove);
+          document.addEventListener('pointerup', onEnd);
+          document.addEventListener('pointercancel', onEnd);
+        });
+
+        handle.addEventListener('keydown', function (e) {
+          var key = handle.getAttribute('data-handle-key');
+          if (!key) return;
+          var secDef = SECTION_DEFS.find(function (d) { return d.publicKey === key; });
+          var secLabel = secDef ? secDef.label : key;
+
+          if (e.key === ' ' || e.key === 'Enter') {
+            e.preventDefault();
+            e.stopPropagation();
+            if (kbGrabbedKey === key) {
+              kbGrabbedKey = null;
+              announceStatus('Dropped ' + secLabel);
+            } else {
+              kbGrabbedKey = key;
+              announceStatus('Grabbed ' + secLabel + '. Use Up and Down arrow keys to move, Space or Enter to drop.');
+            }
+            render(container);
+            var h = container.querySelector('.pm-drag-handle[data-handle-key="' + key + '"]');
+            if (h) h.focus();
+            return;
+          }
+
+          if (kbGrabbedKey === key && e.key === 'Escape') {
+            e.preventDefault();
+            kbGrabbedKey = null;
+            announceStatus('Cancelled reordering ' + secLabel);
+            render(container);
+            var hEsc = container.querySelector('.pm-drag-handle[data-handle-key="' + key + '"]');
+            if (hEsc) hEsc.focus();
+            return;
+          }
+
+          if (kbGrabbedKey === key && (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+            e.preventDefault();
+            var dir = (e.key === 'ArrowUp' || e.key === 'ArrowLeft') ? -1 : 1;
+            if (S.movePublicSectionOrder(key, dir, { skipRouteRerender: true }, { movableOnly: true })) {
+              var newPos = S.getOrderedMovableSectionKeys().indexOf(key) + 1;
+              announceStatus('Moved ' + secLabel + ' to position ' + newPos);
+              render(container);
+              var hNext = container.querySelector('.pm-drag-handle[data-handle-key="' + key + '"]');
+              if (hNext) hNext.focus();
+            }
+          }
+        });
+      });
+    }
 
     // Section header visibility & reorder
     var secVis = document.getElementById('pm-sec-vis-toggle');
@@ -1211,8 +1363,8 @@
       btn.addEventListener('click', function () {
         var dir = Number(btn.getAttribute('data-sec-move'));
         var key = btn.getAttribute('data-sec-key');
-        if (S.movePublicSectionOrder(key, dir, { skipRouteRerender: true })) {
-          announceStatus('Section order updated');
+        if (S.movePublicSectionOrder(key, dir, { skipRouteRerender: true }, { movableOnly: true })) {
+          announceStatus('Section order updated in draft');
           render(container);
         }
       });
@@ -1504,10 +1656,18 @@
           headerCardHTML +
           '<div class="pm-customer-mode-banner">' +
             '<div>' +
-              '<div class="fw-700">Customer-Facing Public View</div>' +
-              '<div class="text-muted" style="font-size:13px;">Hidden sections and empty optional modules are automatically excluded.</div>' +
+              '<div class="fw-700">' + (previewSourceMode === 'published' ? 'Published Public Profile' : 'Customer-Facing Draft Preview') + '</div>' +
+              '<div class="text-muted" style="font-size:13px;">' +
+                (previewSourceMode === 'published'
+                  ? 'Showing the last published order and content. Draft edits appear here only after Publish Profile.'
+                  : 'Showing your live draft order. Hidden sections and empty optional modules are excluded.') +
+              '</div>' +
             '</div>' +
             '<div class="flex-row flex-wrap">' +
+              '<div class="segmented" role="group" aria-label="Preview version">' +
+                '<button type="button" class="segmented-btn ' + (previewSourceMode === 'draft' ? 'active' : '') + '" data-prev-src="draft">Draft Preview</button>' +
+                '<button type="button" class="segmented-btn ' + (previewSourceMode === 'published' ? 'active' : '') + '" data-prev-src="published">Published Live</button>' +
+              '</div>' +
               '<div class="segmented" role="group" aria-label="Preview viewport">' +
                 '<button type="button" class="segmented-btn ' + (previewDevice === 'desktop' ? 'active' : '') + '" data-prev-dev="desktop">' + U.icon('monitor') + ' Desktop</button>' +
                 '<button type="button" class="segmented-btn ' + (previewDevice === 'mobile' ? 'active' : '') + '" data-prev-dev="mobile">' + U.icon('smartphone') + ' Mobile</button>' +
@@ -1543,26 +1703,39 @@
           : '<span class="badge badge-lime" style="width:fit-content;">' + U.icon('check-circle') + ' Complete Showcase</span>') +
       '</div>';
 
+    var movableDefs = App.Store.getOrderedMovableSectionKeys().map(function (pk) {
+      return SECTION_DEFS.find(function (d) { return d.publicKey === pk; });
+    }).filter(Boolean);
+    var orderedSidebarDefs = [getSectionDef('identity')].concat(movableDefs, [getSectionDef('appearance')]);
+
     var navHTML =
       '<nav class="pm-section-nav" aria-label="Profile sections">' +
         '<div class="pm-nav-heading">Profile Sections</div>' +
-        SECTION_DEFS.map(function (sec) {
+        orderedSidebarDefs.map(function (sec) {
           var isAct = activeSection === sec.key;
+          var isDraggable = Boolean(sec.publicKey);
           var isVis = sec.publicKey ? (pp.sectionMeta[sec.publicKey] && pp.sectionMeta[sec.publicKey].visible) : true;
           var count = getSectionCountBadge(sec.key, state);
           var done = isSectionComplete(sec.key, state);
           var dotCls = !isVis ? 'hidden-sec' : (done ? 'done' : '');
+          var isKb = isDraggable && kbGrabbedKey === sec.publicKey;
           return (
-            '<button type="button" class="pm-section-btn ' + (isAct ? 'active' : '') + '" data-nav-sec="' + sec.key + '" aria-current="' + (isAct ? 'page' : 'false') + '">' +
-              '<span class="pm-section-btn-left">' +
-                U.icon(sec.icon) +
-                '<span class="pm-section-btn-label">' + U.escapeHTML(sec.label) + '</span>' +
-              '</span>' +
-              '<span class="pm-section-btn-meta">' +
-                (count !== null ? '<span>' + count + '</span>' : '') +
-                '<span class="pm-status-dot ' + dotCls + '" title="' + (!isVis ? 'Hidden publicly' : (done ? 'Ready' : 'Optional')) + '"></span>' +
-              '</span>' +
-            '</button>'
+            '<div class="pm-section-row ' + (isAct ? 'active' : '') + (isDraggable ? '' : ' is-fixed') + (isKb ? ' is-kb-grabbed' : '') + '"' +
+              (isDraggable ? ' data-draggable-sec="true" data-sec-key="' + U.escapeHTML(sec.publicKey) + '"' : ' data-fixed-sec="' + (sec.key === 'identity' ? 'top' : 'bottom') + '"') + '>' +
+              (isDraggable
+                ? '<span class="pm-drag-handle" role="button" tabindex="0" data-handle-key="' + U.escapeHTML(sec.publicKey) + '" aria-label="Reorder ' + U.escapeHTML(sec.label) + '" aria-pressed="' + (isKb ? 'true' : 'false') + '" title="Drag or press Space to reorder">' + U.icon('grip-vertical') + '</span>'
+                : '') +
+              '<button type="button" class="pm-section-btn" data-nav-sec="' + sec.key + '" aria-current="' + (isAct ? 'page' : 'false') + '">' +
+                '<span class="pm-section-btn-left">' +
+                  U.icon(sec.icon) +
+                  '<span class="pm-section-btn-label">' + U.escapeHTML(sec.label) + '</span>' +
+                '</span>' +
+                '<span class="pm-section-btn-meta">' +
+                  (count !== null ? '<span>' + count + '</span>' : '') +
+                  '<span class="pm-status-dot ' + dotCls + '" title="' + (!isVis ? 'Hidden publicly' : (done ? 'Ready' : 'Optional')) + '"></span>' +
+                '</span>' +
+              '</button>' +
+            '</div>'
           );
         }).join('') +
       '</nav>';

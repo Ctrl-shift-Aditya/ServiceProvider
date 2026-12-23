@@ -6,22 +6,66 @@
   var listeners = [];
   var state = loadState();
 
+  function clonePublicProfileData(pp) {
+    var copy = JSON.parse(JSON.stringify(pp));
+    delete copy.publishedSnapshot;
+    return copy;
+  }
+
+  function normalizeSectionMeta(savedMeta, seedMeta) {
+    var merged = {};
+    var existingKeys = [];
+    if (savedMeta && typeof savedMeta === 'object') {
+      Object.keys(savedMeta).forEach(function (k) {
+        if (seedMeta[k]) {
+          merged[k] = {
+            visible: savedMeta[k].visible !== undefined ? Boolean(savedMeta[k].visible) : seedMeta[k].visible,
+            order: typeof savedMeta[k].order === 'number' ? savedMeta[k].order : seedMeta[k].order
+          };
+          existingKeys.push(k);
+        }
+      });
+    }
+    existingKeys.sort(function (a, b) {
+      return (merged[a].order || 0) - (merged[b].order || 0);
+    });
+    var orderedSeedKeys = Object.keys(seedMeta).sort(function (a, b) {
+      return (seedMeta[a].order || 0) - (seedMeta[b].order || 0);
+    });
+    orderedSeedKeys.forEach(function (k) {
+      if (!merged[k]) {
+        merged[k] = { visible: seedMeta[k].visible, order: existingKeys.length };
+        existingKeys.push(k);
+      }
+    });
+    existingKeys.forEach(function (k, idx) {
+      merged[k].order = idx;
+    });
+    return merged;
+  }
+
   function ensurePublicProfileState(parsed) {
     var seed = App.MockData.createPublicProfileSeed();
     if (!parsed.publicProfile || typeof parsed.publicProfile !== 'object') {
       parsed.publicProfile = seed;
+      parsed.publicProfile.publishedSnapshot = clonePublicProfileData(seed);
       return parsed;
     }
     var pp = parsed.publicProfile;
     pp.appearance = Object.assign({}, seed.appearance, pp.appearance || {});
     pp.identity = Object.assign({}, seed.identity, pp.identity || {});
     pp.availabilityPrefs = Object.assign({}, seed.availabilityPrefs, pp.availabilityPrefs || {});
-    pp.sectionMeta = Object.assign({}, seed.sectionMeta, pp.sectionMeta || {});
+    pp.sectionMeta = normalizeSectionMeta(pp.sectionMeta, seed.sectionMeta);
     ['services', 'experience', 'education', 'credentials', 'portfolio', 'externalTestimonials', 'socialLinks', 'skills', 'faqs'].forEach(function (k) {
       if (!Array.isArray(pp[k])) pp[k] = seed[k];
     });
     if (!pp.slug) pp.slug = seed.slug;
     if (!pp.publishStatus) pp.publishStatus = 'published';
+    if (!pp.publishedSnapshot || typeof pp.publishedSnapshot !== 'object') {
+      pp.publishedSnapshot = clonePublicProfileData(pp.publishStatus === 'published' ? pp : seed);
+    } else {
+      pp.publishedSnapshot.sectionMeta = normalizeSectionMeta(pp.publishedSnapshot.sectionMeta, seed.sectionMeta);
+    }
     return parsed;
   }
 
@@ -70,7 +114,7 @@
   }
 
   function resetDemoData() {
-    state = App.MockData.createSeedState();
+    state = ensurePublicProfileState(App.MockData.createSeedState());
     commit();
   }
 
@@ -575,14 +619,53 @@
     commit(meta);
   }
 
-  function getOrderedPublicSectionKeys() {
-    var meta = state.publicProfile.sectionMeta;
+  function getOrderedPublicSectionKeys(optionalSectionMeta) {
+    var meta = optionalSectionMeta || state.publicProfile.sectionMeta;
     return Object.keys(meta).sort(function (a, b) {
       return (meta[a].order || 0) - (meta[b].order || 0);
     });
   }
 
-  function movePublicSectionOrder(sectionKey, direction, meta) {
+  function getOrderedMovableSectionKeys(optionalSectionMeta) {
+    return getOrderedPublicSectionKeys(optionalSectionMeta).filter(function (k) {
+      return k !== 'about';
+    });
+  }
+
+  function reorderPublicSection(dragKey, targetKey, insertBefore, meta) {
+    var sectionMeta = state.publicProfile.sectionMeta;
+    if (!sectionMeta[dragKey] || !sectionMeta[targetKey] || dragKey === targetKey) return false;
+    var keys = getOrderedPublicSectionKeys();
+    var movable = getOrderedMovableSectionKeys();
+    var isFirstMovableTarget = insertBefore && movable[0] === targetKey;
+
+    keys = keys.filter(function (k) { return k !== dragKey; });
+    if (isFirstMovableTarget) {
+      keys.unshift(dragKey);
+    } else {
+      var targetIdx = keys.indexOf(targetKey);
+      if (targetIdx === -1) return false;
+      var insertIdx = insertBefore ? targetIdx : targetIdx + 1;
+      keys.splice(insertIdx, 0, dragKey);
+    }
+
+    keys.forEach(function (k, i) {
+      sectionMeta[k].order = i;
+    });
+    markPublicProfileDraft();
+    commit(meta);
+    return true;
+  }
+
+  function movePublicSectionOrder(sectionKey, direction, meta, opts) {
+    if (opts && opts.movableOnly) {
+      var movable = getOrderedMovableSectionKeys();
+      var mIdx = movable.indexOf(sectionKey);
+      var mTarget = mIdx + direction;
+      if (mIdx === -1 || mTarget < 0 || mTarget >= movable.length) return false;
+      var targetKey = movable[mTarget];
+      return reorderPublicSection(sectionKey, targetKey, direction < 0, meta);
+    }
     var keys = getOrderedPublicSectionKeys();
     var idx = keys.indexOf(sectionKey);
     var targetIdx = idx + direction;
@@ -653,7 +736,12 @@
     state.publicProfile.publishStatus = 'published';
     state.publicProfile.lastPublishedAt = new Date().toISOString();
     state.publicProfile.lastSavedAt = state.publicProfile.lastPublishedAt;
+    state.publicProfile.publishedSnapshot = clonePublicProfileData(state.publicProfile);
     commit(meta);
+  }
+
+  function getPublishedPublicProfile() {
+    return state.publicProfile.publishedSnapshot || state.publicProfile;
   }
 
   App.Store = {
@@ -702,11 +790,14 @@
     updatePublicAvailabilityPrefs: updatePublicAvailabilityPrefs,
     togglePublicSectionVisibility: togglePublicSectionVisibility,
     getOrderedPublicSectionKeys: getOrderedPublicSectionKeys,
+    getOrderedMovableSectionKeys: getOrderedMovableSectionKeys,
+    reorderPublicSection: reorderPublicSection,
     movePublicSectionOrder: movePublicSectionOrder,
     savePublicItem: savePublicItem,
     deletePublicItem: deletePublicItem,
     movePublicItem: movePublicItem,
     togglePublicItemFlag: togglePublicItemFlag,
-    publishPublicProfile: publishPublicProfile
+    publishPublicProfile: publishPublicProfile,
+    getPublishedPublicProfile: getPublishedPublicProfile
   };
 })(window.App = window.App || {});

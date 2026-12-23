@@ -43,9 +43,8 @@
     return '<span class="badge ' + meta.cls + '">' + U.icon(meta.icon) + ' ' + U.escapeHTML(meta.label) + '</span>';
   }
 
-  function renderSectionBlock(key, state) {
+  function renderSectionBlock(key, state, pp) {
     var U = App.Utils;
-    var pp = state.publicProfile;
     var id = pp.identity;
 
     if (key === 'services') {
@@ -421,13 +420,14 @@
     );
   }
 
-  function render(container, state) {
+  function render(container, state, options) {
     var U = App.Utils;
-    var pp = state.publicProfile;
+    var isPublishedView = options && options.mode === 'published';
+    var pp = isPublishedView ? App.Store.getPublishedPublicProfile() : state.publicProfile;
     var id = pp.identity;
     var app = pp.appearance;
     var hasPlatformVerifiedKyc = (state.kyc || []).some(function (k) { return k.status === 'verified'; });
-    var orderedKeys = App.Store.getOrderedPublicSectionKeys();
+    var orderedKeys = App.Store.getOrderedPublicSectionKeys(pp.sectionMeta);
     var ratingSummary = App.Store.getRatingSummary();
     var initials = U.getInitials(id.displayName || state.profile.ownerName);
 
@@ -439,7 +439,7 @@
     var sectionsHTML = orderedKeys.map(function (k) {
       var meta = pp.sectionMeta[k];
       if (!meta || !meta.visible) return '';
-      return renderSectionBlock(k, state);
+      return renderSectionBlock(k, state, pp);
     }).join('');
 
     container.innerHTML =
