@@ -1214,29 +1214,292 @@
   line-height: 1.6;
 }
 
-/* Public Social Links */
-.pub-social-links {
+/* Rich Social & Link Editor Preview */
+.pm-link-preview-box {
+  padding: 14px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  min-height: 76px;
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
 }
 
-.pub-social-link {
-  display: inline-flex;
+.pm-link-prev-row {
+  display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.pm-link-prev-thumb {
+  width: 112px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
-  background: var(--bg-subtle);
-  font-size: 13px;
-  font-weight: 500;
+  flex-shrink: 0;
+  background: var(--bg-chrome);
+}
+
+.pm-link-editor-media {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pm-link-brand-icon,
+.pub-social-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pm-link-brand-icon.is-yt,
+.pub-social-icon.is-yt {
+  color: var(--coral);
+  border-color: var(--coral-border);
+  background: var(--coral-soft);
+}
+
+.pm-link-brand-icon.is-gh,
+.pub-social-icon.is-gh {
   color: var(--text-primary);
 }
 
-.pub-social-link:hover {
-  border-color: var(--pub-accent);
+.pm-link-brand-icon.is-li,
+.pub-social-icon.is-li {
+  color: var(--cyan);
+  border-color: var(--cyan-border);
+  background: var(--cyan-soft);
+}
+
+.pm-link-brand-icon.is-web,
+.pub-social-icon.is-web {
+  color: var(--pub-accent, var(--accent));
+  border-color: var(--pub-accent-ring, var(--accent-ring));
+  background: var(--pub-accent-soft, var(--accent-soft));
+}
+
+/* Public Videos Grid & Player Controls */
+.pub-videos-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.mobile-frame .pub-videos-grid,
+.mobile-frame .pub-social-cards-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pub-video-card {
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.pub-video-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: var(--bg-chrome);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.pub-video-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pub-video-play-badge {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(10, 10, 10, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.pub-video-mount {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.pub-video-mount iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.pub-video-fallback {
+  position: absolute;
+  inset: 0;
+  padding: 16px;
+  background: var(--bg-chrome);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.pub-video-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border-default);
+  border-bottom: 1px solid var(--border-default);
+  background: var(--bg-surface);
+}
+
+.pub-video-title-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.pub-video-title-link:hover {
   color: var(--pub-accent);
+  background: var(--bg-hover);
+}
+
+.pub-video-title-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pub-video-ext-icon {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  display: inline-flex;
+}
+
+.pub-video-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.pub-video-modal-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #0A0A0A;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border-default);
+}
+
+.pub-video-modal-mount,
+.pub-video-modal-mount iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Public Social Branded Cards (GitHub, Channel, LinkedIn, Website) */
+.pub-social-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  gap: 12px;
+}
+
+.pub-social-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  transition: border-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.pub-social-card:hover {
+  border-color: var(--pub-accent);
+  transform: translateY(-1px);
+}
+
+.pub-social-card-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pub-gh-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+  border: 1px solid var(--border-strong);
+  flex-shrink: 0;
+}
+
+.pub-social-card-desc {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pub-social-card-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  padding-top: 8px;
+  border-top: 1px solid var(--border-default);
 }
 
 /* Similar Providers Strip */
@@ -1332,7 +1595,9 @@
   .pm-media-grid,
   .pm-grid-3,
   .pm-cards-grid,
-  .pub-cards-grid {
+  .pub-cards-grid,
+  .pub-videos-grid,
+  .pub-social-cards-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }

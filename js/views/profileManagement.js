@@ -44,8 +44,6 @@
     'CBSE Class 11–12 Physics & Mathematics Cohort Specialist'
   ];
 
-  var SOCIAL_PLATFORMS = ['Website', 'LinkedIn', 'GitHub', 'YouTube', 'Instagram', 'Behance', 'Dribbble', 'Other'];
-
   function getSectionDef(key) {
     return SECTION_DEFS.find(function (s) { return s.key === key; }) || SECTION_DEFS[0];
   }
@@ -553,6 +551,105 @@
     );
   }
 
+  function renderSocialLinksEditor(state) {
+    var U = App.Utils;
+    var SL = App.SocialLinks;
+    var items = (state.publicProfile.socialLinks || []).map(function (raw) {
+      return SL.hydrateSavedLink(raw);
+    });
+    var videoCount = items.filter(function (i) { return i.linkType === 'youtube_video'; }).length;
+    var repoCount = items.filter(function (i) { return i.linkType === 'github_repo'; }).length;
+
+    return (
+      '<div class="pm-editor-body">' +
+        '<div class="flex-between flex-wrap" style="gap:10px;">' +
+          '<div class="text-muted">' +
+            items.length + ' connected link' + (items.length === 1 ? '' : 's') +
+            ' • Videos: <span class="tabular-nums fw-600">' + videoCount + '/' + SL.MAX_VIDEOS + '</span>' +
+            ' • GitHub Repos: <span class="tabular-nums fw-600">' + repoCount + '/' + SL.MAX_GITHUB_REPOS + '</span>' +
+          '</div>' +
+          '<button type="button" class="btn btn-primary btn-sm" id="pm-add-item-btn">' + U.icon('plus') + ' Add Link</button>' +
+        '</div>' +
+        (items.length
+          ? '<div class="pm-cards-grid">' +
+              items.map(function (item, idx) {
+                var isGh = item.linkType === 'github_profile' || item.linkType === 'github_repo';
+                var gh = item.githubData;
+                var previewStrip = '';
+
+                if (item.linkType === 'youtube_video' && item.thumbnailUrl) {
+                  previewStrip =
+                    '<div class="pm-link-editor-media">' +
+                      '<img src="' + U.escapeHTML(item.thumbnailUrl) + '" alt="' + U.escapeHTML(item.label) + '" class="pm-link-prev-thumb" loading="lazy" />' +
+                      '<div class="text-muted" style="font-size:12px;word-break:break-all;">' + U.escapeHTML(item.url) + '</div>' +
+                    '</div>';
+                } else if (isGh) {
+                  if (gh && gh.status === 'ok' && item.linkType === 'github_profile') {
+                    previewStrip =
+                      '<div class="pm-link-editor-media">' +
+                        (gh.avatarUrl ? '<img src="' + U.escapeHTML(gh.avatarUrl) + '" alt="' + U.escapeHTML(gh.login || item.label) + '" style="width:40px;height:40px;border-radius:6px;object-fit:cover;border:1px solid var(--border-strong);" />' : '') +
+                        '<div style="min-width:0;">' +
+                          (gh.bio ? '<div class="text-muted" style="font-size:12px;">' + U.escapeHTML(gh.bio) + '</div>' : '') +
+                          '<div class="text-muted" style="font-size:12px;">' + SL.formatCompactNumber(gh.publicRepos) + ' repos • ' + SL.formatCompactNumber(gh.followers) + ' followers</div>' +
+                        '</div>' +
+                      '</div>';
+                  } else if (gh && gh.status === 'ok' && item.linkType === 'github_repo') {
+                    previewStrip =
+                      '<div class="pm-link-editor-media">' +
+                        '<div style="min-width:0;">' +
+                          (gh.description ? '<div class="text-muted" style="font-size:12px;">' + U.escapeHTML(gh.description) + '</div>' : '') +
+                          '<div class="text-muted" style="font-size:12px;">' + (gh.language ? U.escapeHTML(gh.language) + ' • ' : '') + '★ ' + SL.formatCompactNumber(gh.stars) + ' • ' + SL.formatCompactNumber(gh.forks) + ' forks</div>' +
+                        '</div>' +
+                      '</div>';
+                  } else if (gh && gh.status === 'not_found') {
+                    previewStrip = '<div class="text-sm" style="color:var(--coral);">Not found or private on GitHub</div>';
+                  } else if (gh && (gh.status === 'rate_limited' || gh.status === 'error')) {
+                    previewStrip = '<div class="text-muted" style="font-size:12px;">' + U.escapeHTML(gh.error) + '</div>';
+                  } else {
+                    previewStrip = '<div class="text-muted" style="font-size:12px;">Basic GitHub card — click Refresh to fetch live stats.</div>';
+                  }
+                } else {
+                  previewStrip = '<div class="text-muted" style="font-size:12px;word-break:break-all;">' + U.escapeHTML(item.url) + '</div>';
+                }
+
+                return (
+                  '<article class="pm-item-card">' +
+                    '<div>' +
+                      '<div class="pm-item-top">' +
+                        '<div style="min-width:0;">' +
+                          '<div class="flex-row flex-wrap">' +
+                            '<span class="pm-item-title">' + U.escapeHTML(item.label || item.platform) + '</span>' +
+                            '<span class="badge badge-neutral">' + U.escapeHTML(item.typeLabel || item.platform) + '</span>' +
+                          '</div>' +
+                          (item.channelHandle ? '<div class="pm-item-sub">' + U.escapeHTML(item.channelHandle) + '</div>' : '') +
+                        '</div>' +
+                      '</div>' +
+                      '<div class="mt-2">' + previewStrip + '</div>' +
+                    '</div>' +
+                    '<div class="pm-item-actions" style="padding-top:8px;border-top:1px solid var(--border-default);">' +
+                      (isGh
+                        ? '<button type="button" class="btn btn-cyan btn-xs" data-item-refresh="' + U.escapeHTML(item.id) + '" aria-label="Refresh GitHub data for ' + U.escapeHTML(item.label || item.url) + '">' + U.icon('refresh-cw') + ' Refresh</button>'
+                        : '') +
+                      '<button type="button" class="pm-mini-icon-btn" data-item-move="-1" data-item-id="' + U.escapeHTML(item.id) + '" aria-label="Move up" ' + (idx === 0 ? 'disabled' : '') + '>' + U.icon('arrow-up') + '</button>' +
+                      '<button type="button" class="pm-mini-icon-btn" data-item-move="1" data-item-id="' + U.escapeHTML(item.id) + '" aria-label="Move down" ' + (idx === items.length - 1 ? 'disabled' : '') + '>' + U.icon('arrow-down') + '</button>' +
+                      '<button type="button" class="btn btn-violet btn-xs" data-item-edit="' + U.escapeHTML(item.id) + '">' + U.icon('edit') + ' Edit</button>' +
+                      '<button type="button" class="btn btn-coral btn-xs" data-item-del="' + U.escapeHTML(item.id) + '" aria-label="Delete ' + U.escapeHTML(item.label || item.platform) + '">' + U.icon('trash') + '</button>' +
+                    '</div>' +
+                  '</article>'
+                );
+              }).join('') +
+            '</div>'
+          : U.renderEmptyState({
+              icon: 'globe',
+              title: 'No external links added',
+              subtitle: 'Paste a YouTube video, YouTube channel, GitHub profile/repo, LinkedIn, or website URL.',
+              actionLabel: 'Add Link',
+              actionId: 'pm-empty-add-btn'
+            })) +
+      '</div>'
+    );
+  }
+
   function renderActiveEditorBody(state) {
     var U = App.Utils;
     if (activeSection === 'identity') return renderIdentityEditor(state);
@@ -616,17 +713,7 @@
       });
     }
     if (activeSection === 'social') {
-      return renderCollectionEditor('socialLinks', state, {
-        countLabel: 'connected links',
-        addLabel: 'Add Link',
-        emptyIcon: 'globe',
-        emptyTitle: 'No external links added',
-        emptySub: 'Add your website, LinkedIn, GitHub, YouTube, or portfolio links.',
-        supportsOrder: true,
-        supportsFeature: false,
-        getTitle: function (l) { return l.label || l.platform; },
-        getSub: function (l) { return l.platform + ' • ' + l.url; }
-      });
+      return renderSocialLinksEditor(state);
     }
     if (activeSection === 'faqs') {
       return renderCollectionEditor('faqs', state, {
@@ -1003,53 +1090,302 @@
     }
 
     if (sectionKey === 'social') {
-      var lk = existing || { platform: 'LinkedIn', label: '', url: '' };
+      var SL = App.SocialLinks;
+      var lk = existing ? SL.hydrateSavedLink(existing) : null;
+      var currentDetected = lk ? SL.detectLink(lk.url) : null;
+      var currentGhData = lk && lk.githubData ? lk.githubData : null;
+      var titleTouched = Boolean(isEdit && lk && lk.label);
+      var fetchSeq = 0;
+      var debounceTimer = null;
+
       U.openModal({
-        title: isEdit ? 'Edit Social / External Link' : 'Add Link',
+        title: isEdit ? 'Edit Link' : 'Add Link',
+        large: true,
         bodyHTML:
           '<form id="pm-item-form" class="form-grid">' +
-            '<div class="form-field"><label class="form-label" for="ml-plat">Platform <span style="color:var(--coral);">*</span></label>' +
-              '<select class="select" id="ml-plat">' +
-                SOCIAL_PLATFORMS.map(function (pl) {
-                  return '<option value="' + pl + '" ' + (lk.platform === pl ? 'selected' : '') + '>' + pl + '</option>';
-                }).join('') +
-              '</select>' +
+            '<div class="form-field full">' +
+              '<label class="form-label" for="ml-url">Paste a URL <span style="color:var(--coral);">*</span></label>' +
+              '<input type="text" class="input" id="ml-url" value="' + U.escapeHTML(lk ? lk.url : '') + '" placeholder="https://youtube.com/watch?v=... or github.com/user/repo or yourwebsite.com" autocomplete="off" required />' +
+              '<span class="text-muted" style="font-size:12px;">Supports YouTube videos/channels, GitHub profiles/repos, LinkedIn, and websites (https:// added automatically if omitted).</span>' +
             '</div>' +
-            '<div class="form-field"><label class="form-label" for="ml-label">Display Label (Optional)</label><input type="text" class="input" id="ml-label" value="' + U.escapeHTML(lk.label) + '" placeholder="e.g. Free Demo Lectures" /></div>' +
-            '<div class="form-field full"><label class="form-label" for="ml-url">URL <span style="color:var(--coral);">*</span></label><input type="url" class="input" id="ml-url" value="' + U.escapeHTML(lk.url) + '" placeholder="https://linkedin.com/in/your-handle" required /></div>' +
-            '<div class="form-field full"><div class="text-muted" id="ml-preview" style="font-size:13px;">Preview will appear here once URL is entered.</div></div>' +
+            '<div class="form-field full">' +
+              '<label class="form-label" for="ml-title">Title (Editable before saving) <span style="color:var(--coral);">*</span></label>' +
+              '<input type="text" class="input" id="ml-title" value="' + U.escapeHTML(lk ? lk.label : '') + '" placeholder="Auto-filled from detected link — customize as needed" required />' +
+            '</div>' +
+            '<div class="form-field full">' +
+              '<div class="form-label">Live Preview</div>' +
+              '<div id="ml-preview" class="pm-link-preview-box">' +
+                '<div class="text-muted" style="font-size:13px;">Paste a URL above to detect its type and preview it.</div>' +
+              '</div>' +
+            '</div>' +
             '<div class="form-error full" id="ml-err" hidden></div>' +
           '</form>',
-        footerHTML: '<button type="button" class="btn btn-secondary" id="ml-cancel">Cancel</button><button type="submit" form="pm-item-form" class="btn btn-primary">Save Link</button>',
+        footerHTML: '<button type="button" class="btn btn-secondary" id="ml-cancel">Cancel</button><button type="submit" form="pm-item-form" class="btn btn-primary" id="ml-save-btn">Save Link</button>',
         onMount: function () {
-          var platEl = document.getElementById('ml-plat');
-          var lblEl = document.getElementById('ml-label');
           var urlEl = document.getElementById('ml-url');
+          var titleEl = document.getElementById('ml-title');
           var prevEl = document.getElementById('ml-preview');
-          function updatePreview() {
-            var disp = lblEl.value.trim() || platEl.value;
-            prevEl.textContent = urlEl.value.trim() ? 'Public display: ' + disp + ' (' + platEl.value + ') → ' + urlEl.value.trim() : 'Enter a valid https:// URL to preview.';
+          var errEl = document.getElementById('ml-err');
+          var saveBtn = document.getElementById('ml-save-btn');
+
+          function setError(msg) {
+            if (msg) {
+              errEl.textContent = msg;
+              errEl.hidden = false;
+            } else {
+              errEl.textContent = '';
+              errEl.hidden = true;
+            }
           }
-          updatePreview();
-          [platEl, lblEl, urlEl].forEach(function (el) { el.addEventListener('input', updatePreview); el.addEventListener('change', updatePreview); });
-          document.getElementById('ml-cancel').addEventListener('click', U.closeModal);
-          document.getElementById('pm-item-form').addEventListener('submit', function (e) {
-            e.preventDefault();
-            var uVal = urlEl.value.trim();
-            if (!U.isValidHttpUrl(uVal)) {
-              var err = document.getElementById('ml-err');
-              err.textContent = 'Please enter a complete valid URL starting with https:// or http://';
-              err.hidden = false;
+
+          function renderPreviewBox(det, ghData, isLoading) {
+            if (!det || !det.ok) {
+              prevEl.innerHTML = '<div class="text-muted" style="font-size:13px;">' + (urlEl.value.trim() ? U.escapeHTML(det ? det.error : 'Invalid URL') : 'Paste a URL above to detect its type and preview it.') + '</div>';
               return;
             }
-            S.savePublicItem('socialLinks', {
-              id: existing ? existing.id : null,
-              platform: platEl.value,
-              label: lblEl.value.trim(),
-              url: uVal
-            }, { skipRouteRerender: true });
-            U.closeModal();
-            onDone('External link saved');
+            var customTitle = titleEl.value.trim() || det.defaultTitle;
+            var badge = '<span class="badge badge-neutral">' + U.escapeHTML(det.typeLabel) + '</span>';
+
+            if (det.linkType === 'youtube_video') {
+              prevEl.innerHTML =
+                '<div class="pm-link-prev-row">' +
+                  '<img class="pm-link-prev-thumb" src="' + U.escapeHTML(det.thumbnailUrl) + '" alt="' + U.escapeHTML(customTitle) + '" />' +
+                  '<div style="min-width:0;flex:1;">' +
+                    '<div class="flex-row flex-wrap">' + badge + '</div>' +
+                    '<div class="fw-700 mt-2">' + U.escapeHTML(customTitle) + '</div>' +
+                    '<div class="text-muted" style="font-size:12px;word-break:break-all;">' + U.escapeHTML(det.url) + '</div>' +
+                  '</div>' +
+                '</div>';
+              return;
+            }
+
+            if (det.linkType === 'youtube_channel') {
+              prevEl.innerHTML =
+                '<div class="pm-link-prev-row">' +
+                  '<span class="pm-link-brand-icon is-yt">' + U.icon('youtube') + '</span>' +
+                  '<div style="min-width:0;flex:1;">' +
+                    '<div class="flex-row flex-wrap">' + badge + '</div>' +
+                    '<div class="fw-700 mt-2">' + U.escapeHTML(customTitle) + '</div>' +
+                    '<div class="text-muted" style="font-size:12px;">' + U.escapeHTML(det.channelHandle) + ' • Visit channel</div>' +
+                  '</div>' +
+                '</div>';
+              return;
+            }
+
+            if (det.linkType === 'github_profile' || det.linkType === 'github_repo') {
+              if (isLoading) {
+                prevEl.innerHTML =
+                  '<div class="pm-link-prev-row">' +
+                    '<span class="pm-link-brand-icon is-gh">' + U.icon('github') + '</span>' +
+                    '<div style="min-width:0;flex:1;">' +
+                      '<div class="flex-row flex-wrap">' + badge + '<span class="badge badge-cyan">Fetching GitHub...</span></div>' +
+                      '<div class="fw-700 mt-2">' + U.escapeHTML(customTitle) + '</div>' +
+                      '<div class="text-muted" style="font-size:12px;">Loading profile/repository metadata from api.github.com...</div>' +
+                    '</div>' +
+                  '</div>';
+                return;
+              }
+              if (ghData && ghData.status === 'not_found') {
+                prevEl.innerHTML =
+                  '<div class="pm-link-prev-row">' +
+                    '<span class="pm-link-brand-icon is-gh">' + U.icon('github') + '</span>' +
+                    '<div style="min-width:0;flex:1;">' +
+                      '<div class="flex-row flex-wrap">' + badge + '<span class="badge badge-coral">Not found or private</span></div>' +
+                      '<div class="fw-700 mt-2">' + U.escapeHTML(customTitle) + '</div>' +
+                      '<div class="text-muted" style="font-size:12px;">GitHub returned 404 (Not found or private). Check the URL or save as a basic card.</div>' +
+                    '</div>' +
+                  '</div>';
+                return;
+              }
+              if (ghData && (ghData.status === 'rate_limited' || ghData.status === 'error')) {
+                prevEl.innerHTML =
+                  '<div class="pm-link-prev-row">' +
+                    '<span class="pm-link-brand-icon is-gh">' + U.icon('github') + '</span>' +
+                    '<div style="min-width:0;flex:1;">' +
+                      '<div class="flex-row flex-wrap">' + badge + '<span class="badge badge-yellow">Basic Card Fallback</span></div>' +
+                      '<div class="fw-700 mt-2">' + U.escapeHTML(customTitle) + '</div>' +
+                      '<div class="text-muted" style="font-size:12px;">' + U.escapeHTML(ghData.error) + '</div>' +
+                    '</div>' +
+                  '</div>';
+                return;
+              }
+              if (ghData && ghData.status === 'ok' && det.linkType === 'github_profile') {
+                prevEl.innerHTML =
+                  '<div class="pm-link-prev-row">' +
+                    (ghData.avatarUrl
+                      ? '<img src="' + U.escapeHTML(ghData.avatarUrl) + '" alt="' + U.escapeHTML(ghData.login) + '" style="width:48px;height:48px;border-radius:8px;object-fit:cover;border:1px solid var(--border-strong);" />'
+                      : '<span class="pm-link-brand-icon is-gh">' + U.icon('github') + '</span>') +
+                    '<div style="min-width:0;flex:1;">' +
+                      '<div class="flex-row flex-wrap">' + badge + '<span class="text-muted" style="font-size:12px;">@' + U.escapeHTML(ghData.login) + '</span></div>' +
+                      '<div class="fw-700 mt-2">' + U.escapeHTML(customTitle) + '</div>' +
+                      (ghData.bio ? '<div class="text-muted" style="font-size:12px;">' + U.escapeHTML(ghData.bio) + '</div>' : '') +
+                      '<div class="text-muted mt-2" style="font-size:12px;">' + SL.formatCompactNumber(ghData.publicRepos) + ' repos • ' + SL.formatCompactNumber(ghData.followers) + ' followers</div>' +
+                    '</div>' +
+                  '</div>';
+                return;
+              }
+              if (ghData && ghData.status === 'ok' && det.linkType === 'github_repo') {
+                prevEl.innerHTML =
+                  '<div class="pm-link-prev-row">' +
+                    '<span class="pm-link-brand-icon is-gh">' + U.icon('github') + '</span>' +
+                    '<div style="min-width:0;flex:1;">' +
+                      '<div class="flex-row flex-wrap">' + badge + (ghData.language ? '<span class="badge badge-cyan">' + U.escapeHTML(ghData.language) + '</span>' : '') + '</div>' +
+                      '<div class="fw-700 mt-2">' + U.escapeHTML(customTitle) + '</div>' +
+                      (ghData.description ? '<div class="text-muted" style="font-size:12px;">' + U.escapeHTML(ghData.description) + '</div>' : '') +
+                      '<div class="text-muted mt-2" style="font-size:12px;">★ ' + SL.formatCompactNumber(ghData.stars) + ' stars • ' + SL.formatCompactNumber(ghData.forks) + ' forks</div>' +
+                    '</div>' +
+                  '</div>';
+                return;
+              }
+              prevEl.innerHTML =
+                '<div class="pm-link-prev-row">' +
+                  '<span class="pm-link-brand-icon is-gh">' + U.icon('github') + '</span>' +
+                  '<div style="min-width:0;flex:1;">' +
+                    '<div class="flex-row flex-wrap">' + badge + '</div>' +
+                    '<div class="fw-700 mt-2">' + U.escapeHTML(customTitle) + '</div>' +
+                    '<div class="text-muted" style="font-size:12px;word-break:break-all;">' + U.escapeHTML(det.url) + '</div>' +
+                  '</div>' +
+                '</div>';
+              return;
+            }
+
+            // LinkedIn / Website / Branded card
+            var brandIcon = det.linkType === 'linkedin' ? 'linkedin' : 'globe';
+            var brandCls = det.linkType === 'linkedin' ? 'is-li' : 'is-web';
+            prevEl.innerHTML =
+              '<div class="pm-link-prev-row">' +
+                '<span class="pm-link-brand-icon ' + brandCls + '">' + U.icon(brandIcon) + '</span>' +
+                '<div style="min-width:0;flex:1;">' +
+                  '<div class="flex-row flex-wrap">' + badge + '</div>' +
+                  '<div class="fw-700 mt-2">' + U.escapeHTML(customTitle) + '</div>' +
+                  '<div class="text-muted" style="font-size:12px;word-break:break-all;">' + U.escapeHTML(det.url) + '</div>' +
+                '</div>' +
+              '</div>';
+          }
+
+          function runDetection(fetchRemote) {
+            var raw = urlEl.value;
+            var det = SL.detectLink(raw);
+            currentDetected = det;
+            if (!det.ok) {
+              currentGhData = null;
+              setError(raw.trim() ? det.error : '');
+              renderPreviewBox(det, null, false);
+              return;
+            }
+
+            var listCheck = SL.validateAgainstList(det, pp.socialLinks, existing ? existing.id : null);
+            if (!listCheck.ok) {
+              setError(listCheck.error);
+            } else {
+              setError('');
+            }
+
+            if (!titleTouched || !titleEl.value.trim()) {
+              titleEl.value = det.defaultTitle;
+            }
+
+            if (!fetchRemote) {
+              renderPreviewBox(det, currentGhData, false);
+              return;
+            }
+
+            var seq = ++fetchSeq;
+            if (det.linkType === 'github_profile' || det.linkType === 'github_repo') {
+              currentGhData = null;
+              renderPreviewBox(det, null, true);
+              SL.fetchGitHubData(det).then(function (ghRes) {
+                if (seq !== fetchSeq) return;
+                currentGhData = ghRes;
+                if (ghRes && ghRes.status === 'ok' && !titleTouched) {
+                  titleEl.value = det.linkType === 'github_profile' ? (ghRes.name || det.defaultTitle) : (ghRes.fullName || det.defaultTitle);
+                }
+                renderPreviewBox(det, currentGhData, false);
+              });
+            } else if (det.linkType === 'youtube_video') {
+              renderPreviewBox(det, null, false);
+              SL.fetchYouTubeTitle(det.videoId).then(function (ytTitle) {
+                if (seq !== fetchSeq || !ytTitle) return;
+                if (!titleTouched) titleEl.value = ytTitle;
+                renderPreviewBox(det, null, false);
+              });
+            } else {
+              currentGhData = null;
+              renderPreviewBox(det, null, false);
+            }
+          }
+
+          if (currentDetected && currentDetected.ok) {
+            renderPreviewBox(currentDetected, currentGhData, false);
+          }
+
+          titleEl.addEventListener('input', function () {
+            titleTouched = Boolean(titleEl.value.trim());
+            if (currentDetected && currentDetected.ok) {
+              renderPreviewBox(currentDetected, currentGhData, false);
+            }
+          });
+
+          urlEl.addEventListener('input', function () {
+            clearTimeout(debounceTimer);
+            runDetection(false);
+            debounceTimer = setTimeout(function () {
+              runDetection(true);
+            }, 350);
+          });
+
+          urlEl.addEventListener('paste', function () {
+            clearTimeout(debounceTimer);
+            setTimeout(function () { runDetection(true); }, 20);
+          });
+
+          document.getElementById('ml-cancel').addEventListener('click', U.closeModal);
+
+          document.getElementById('pm-item-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var det = SL.detectLink(urlEl.value);
+            if (!det.ok) {
+              setError(det.error);
+              return;
+            }
+            var listCheck = SL.validateAgainstList(det, pp.socialLinks, existing ? existing.id : null);
+            if (!listCheck.ok) {
+              setError(listCheck.error);
+              return;
+            }
+            var finalTitle = titleEl.value.trim() || det.defaultTitle;
+
+            var persistLink = function (ghData) {
+              S.savePublicItem('socialLinks', {
+                id: existing ? existing.id : null,
+                url: det.url,
+                label: finalTitle,
+                platform: det.platform,
+                linkType: det.linkType,
+                typeLabel: det.typeLabel,
+                canonicalKey: det.canonicalKey,
+                videoId: det.videoId || '',
+                thumbnailUrl: det.thumbnailUrl || '',
+                embedBaseUrl: det.embedBaseUrl || '',
+                channelHandle: det.channelHandle || '',
+                githubOwner: det.githubOwner || '',
+                githubRepo: det.githubRepo || '',
+                displayHost: det.displayHost || '',
+                githubData: ghData || null
+              }, { skipRouteRerender: true });
+              U.closeModal();
+              onDone('Link saved');
+            };
+
+            if ((det.linkType === 'github_profile' || det.linkType === 'github_repo') && !currentGhData) {
+              saveBtn.disabled = true;
+              saveBtn.textContent = 'Checking GitHub...';
+              SL.fetchGitHubData(det).then(function (ghRes) {
+                persistLink(ghRes);
+              });
+            } else {
+              persistLink(currentGhData);
+            }
           });
         }
       });
@@ -1570,6 +1906,34 @@
           openSectionItemModal(activeSection, null, function (msg) {
             announceStatus(msg);
             U.toast(msg, 'success');
+            render(container);
+          });
+        });
+      });
+      container.querySelectorAll('[data-item-refresh]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var id = btn.getAttribute('data-item-refresh');
+          var rawItem = (state.publicProfile.socialLinks || []).find(function (x) { return x.id === id; });
+          if (!rawItem) return;
+          var SL = App.SocialLinks;
+          var det = SL.detectLink(rawItem.url);
+          if (!det.ok || (det.linkType !== 'github_profile' && det.linkType !== 'github_repo')) return;
+          btn.disabled = true;
+          announceStatus('Refreshing GitHub metadata...');
+          SL.fetchGitHubData(det).then(function (ghRes) {
+            S.savePublicItem('socialLinks', Object.assign({}, rawItem, {
+              githubData: ghRes
+            }), { skipRouteRerender: true });
+            if (ghRes && ghRes.status === 'ok') {
+              U.toast('GitHub card refreshed', 'success');
+              announceStatus('GitHub metadata refreshed');
+            } else if (ghRes && ghRes.status === 'not_found') {
+              U.toast('Not found or private on GitHub', 'warning');
+              announceStatus('Not found or private');
+            } else {
+              U.toast((ghRes && ghRes.error) || 'Could not refresh GitHub data', 'warning');
+              announceStatus('GitHub refresh failed — basic card kept');
+            }
             render(container);
           });
         });

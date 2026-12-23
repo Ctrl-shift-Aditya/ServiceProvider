@@ -1,6 +1,65 @@
 (function (App) {
   'use strict';
 
+  var VIDEOS_PER_PAGE = 4;
+  var videoPage = 1;
+  var lastRenderedMode = null;
+  var activeInlineVideo = null; // { card, player, mount, hoverTimer, observer, isMuted }
+  var globalListenersBound = false;
+
+  function prefersReducedMotion() {
+    return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  function setMuteButtonState(card, muted) {
+    var U = App.Utils;
+    var btn = card ? card.querySelector('.pub-vid-mute-btn') : null;
+    if (!btn) return;
+    btn.setAttribute('aria-pressed', muted ? 'false' : 'true');
+    btn.setAttribute('aria-label', muted ? 'Unmute video' : 'Mute video');
+    btn.innerHTML = U.icon(muted ? 'volume-x' : 'volume-2') + ' <span>' + (muted ? 'Muted' : 'Sound On') + '</span>';
+  }
+
+  function stopActiveInlineVideo() {
+    if (!activeInlineVideo) return;
+    var ctx = activeInlineVideo;
+    activeInlineVideo = null;
+
+    if (ctx.hoverTimer) {
+      clearTimeout(ctx.hoverTimer);
+      ctx.hoverTimer = null;
+    }
+    if (ctx.observer) {
+      try { ctx.observer.disconnect(); } catch (e) { /* ignore */ }
+    }
+    if (ctx.player && typeof ctx.player.destroy === 'function') {
+      try { ctx.player.destroy(); } catch (e) { /* ignore */ }
+    }
+    if (ctx.mount) {
+      ctx.mount.innerHTML = '';
+      ctx.mount.hidden = true;
+    }
+    if (ctx.card) {
+      ctx.card.classList.remove('is-playing');
+      var thumb = ctx.card.querySelector('.pub-video-thumb');
+      var playBadge = ctx.card.querySelector('.pub-video-play-badge');
+      if (thumb) thumb.hidden = false;
+      if (playBadge) playBadge.hidden = false;
+      setMuteButtonState(ctx.card, true);
+    }
+  }
+
+  function bindGlobalVideoGuards() {
+    if (globalListenersBound) return;
+    globalListenersBound = true;
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) stopActiveInlineVideo();
+    });
+    window.addEventListener('hashchange', function () {
+      stopActiveInlineVideo();
+    });
+  }
+
   function formatMonthYear(ym) {
     if (!ym) return '';
     var parts = String(ym).split('-');
@@ -359,29 +418,488 @@
     }
 
     if (key === 'social') {
-      var validLinks = (pp.socialLinks || []).filter(function (lnk) { return U.isValidHttpUrl(lnk.url); });
-      if (!validLinks.length) return '';
+      var SL = App.SocialLinks;
+      var hydrated = (pp.socialLinks || [])
+        .map(function (lnk) { return SL.hydrateSavedLink(lnk); })
+        .filter(function (lnk) { return lnk && U.isValidHttpUrl(lnk.url); });
+      if (!hydrated.length) return '';
+
+      var videos = hydrated.filter(function (lnk) { return lnk.linkType === 'youtube_video' && SL.VALID_VIDEO_ID_RE.test(lnk.videoId || ''); });
+      var otherCards = hydrated.filter(function (lnk) { return lnk.linkType !== 'youtube_video'; });
+
+      var totalPages = Math.max(1, Math.ceil(videos.length / VIDEOS_PER_PAGE));
+      if (videoPage > totalPages) videoPage = totalPages;
+      if (videoPage < 1) videoPage = 1;
+
       return (
         '<section class="pub-section" id="pub-sec-social">' +
-          '<div class="pub-section-head"><h3 class="pub-section-title">Social Profiles &amp; External Links</h3></div>' +
-          '<div class="pub-social-links">' +
-            validLinks.map(function (lnk) {
-              var displayLabel = lnk.label && lnk.label.trim() ? lnk.label : lnk.platform;
-              return (
-                '<a href="' + U.escapeHTML(lnk.url) + '" target="_blank" rel="noopener noreferrer" class="pub-social-link">' +
-                  U.icon('globe') +
-                  '<span>' + U.escapeHTML(displayLabel) + '</span>' +
-                  '<span class="text-muted" style="font-size:11px;">(' + U.escapeHTML(lnk.platform) + ')</span>' +
-                  U.icon('external-link') +
-                '</a>'
-              );
-            }).join('') +
+          '<div class="pub-section-head">' +
+            '<h3 class="pub-section-title">Social Profiles &amp; Featured Media</h3>' +
+            '<span class="pub-section-note">' + hydrated.length + ' external link' + (hydrated.length === 1 ? '' : 's') + '</span>' +
           '</div>' +
+          (videos.length ? '<div id="pub-videos-container"></div>' : '') +
+          (otherCards.length ? '<div class="pub-social-cards-grid">' + otherCards.map(renderOtherSocialCardHTML).join('') + '</div>' : '') +
         '</section>'
       );
     }
 
     return '';
+  }
+
+  function renderOtherSocialCardHTML(item) {
+    var U = App.Utils;
+    var SL = App.SocialLinks;
+
+    if (item.linkType === 'github_profile') {
+      var gh = item.githubData;
+      var hasStats = gh && gh.status === 'ok';
+      var is404 = gh && gh.status === 'not_found';
+      return (
+        '<a href="' + U.escapeHTML(item.url) + '" target="_blank" rel="noopener noreferrer" class="pub-social-card pub-social-gh">' +
+          '<div class="pub-social-card-top">' +
+            (hasStats && gh.avatarUrl
+              ? '<img src="' + U.escapeHTML(gh.avatarUrl) + '" alt="' + U.escapeHTML(gh.name || item.label) + '" class="pub-gh-avatar" loading="lazy" />'
+              : '<span class="pub-social-icon is-gh">' + U.icon('github') + '</span>') +
+            '<div style="min-width:0;flex:1;">' +
+              '<div class="fw-700 text-sm">' + U.escapeHTML(hasStats ? (gh.name || item.label) : item.label) + '</div>' +
+              '<div class="text-muted" style="font-size:12px;">@' + U.escapeHTML(item.githubOwner || (hasStats ? gh.login : 'github')) + '</div>' +
+            '</div>' +
+            U.icon('external-link') +
+          '</div>' +
+          (hasStats && gh.bio ? '<p class="pub-social-card-desc">' + U.escapeHTML(gh.bio) + '</p>' : '') +
+          (is404 ? '<p class="pub-social-card-desc" style="color:var(--coral);">Not found or private</p>' : '') +
+          '<div class="pub-social-card-meta">' +
+            (hasStats
+              ? '<span>' + SL.formatCompactNumber(gh.publicRepos) + ' repos</span><span>' + SL.formatCompactNumber(gh.followers) + ' followers</span>'
+              : '<span>GitHub Profile</span>') +
+          '</div>' +
+        '</a>'
+      );
+    }
+
+    if (item.linkType === 'github_repo') {
+      var rgh = item.githubData;
+      var rOk = rgh && rgh.status === 'ok';
+      var r404 = rgh && rgh.status === 'not_found';
+      return (
+        '<a href="' + U.escapeHTML(item.url) + '" target="_blank" rel="noopener noreferrer" class="pub-social-card pub-social-gh">' +
+          '<div class="pub-social-card-top">' +
+            '<span class="pub-social-icon is-gh">' + U.icon('github') + '</span>' +
+            '<div style="min-width:0;flex:1;">' +
+              '<div class="fw-700 text-sm">' + U.escapeHTML(item.label || (rOk ? rgh.fullName : item.githubOwner + '/' + item.githubRepo)) + '</div>' +
+              '<div class="text-muted" style="font-size:12px;">' + U.escapeHTML(item.githubOwner + '/' + item.githubRepo) + '</div>' +
+            '</div>' +
+            U.icon('external-link') +
+          '</div>' +
+          (rOk && rgh.description ? '<p class="pub-social-card-desc">' + U.escapeHTML(rgh.description) + '</p>' : '') +
+          (r404 ? '<p class="pub-social-card-desc" style="color:var(--coral);">Not found or private</p>' : '') +
+          '<div class="pub-social-card-meta">' +
+            (rOk
+              ? (rgh.language ? '<span class="badge badge-neutral" style="font-size:11px;">' + U.escapeHTML(rgh.language) + '</span>' : '') +
+                '<span>★ ' + SL.formatCompactNumber(rgh.stars) + '</span>' +
+                '<span>' + U.icon('git-fork') + ' ' + SL.formatCompactNumber(rgh.forks) + '</span>'
+              : '<span>GitHub Repository</span>') +
+          '</div>' +
+        '</a>'
+      );
+    }
+
+    if (item.linkType === 'youtube_channel') {
+      return (
+        '<a href="' + U.escapeHTML(item.url) + '" target="_blank" rel="noopener noreferrer" class="pub-social-card pub-social-yt">' +
+          '<div class="pub-social-card-top">' +
+            '<span class="pub-social-icon is-yt">' + U.icon('youtube') + '</span>' +
+            '<div style="min-width:0;flex:1;">' +
+              '<div class="fw-700 text-sm">' + U.escapeHTML(item.label || item.channelHandle) + '</div>' +
+              '<div class="text-muted" style="font-size:12px;">' + U.escapeHTML(item.channelHandle || 'YouTube Channel') + '</div>' +
+            '</div>' +
+            U.icon('external-link') +
+          '</div>' +
+          '<div class="pub-social-card-meta">' +
+            '<span class="fw-600" style="color:var(--coral);">Visit channel →</span>' +
+          '</div>' +
+        '</a>'
+      );
+    }
+
+    var iconName = item.linkType === 'linkedin' ? 'linkedin' : 'globe';
+    var iconCls = item.linkType === 'linkedin' ? 'is-li' : 'is-web';
+    return (
+      '<a href="' + U.escapeHTML(item.url) + '" target="_blank" rel="noopener noreferrer" class="pub-social-card">' +
+        '<div class="pub-social-card-top">' +
+          '<span class="pub-social-icon ' + iconCls + '">' + U.icon(iconName) + '</span>' +
+          '<div style="min-width:0;flex:1;">' +
+            '<div class="fw-700 text-sm">' + U.escapeHTML(item.label || item.platform) + '</div>' +
+            '<div class="text-muted" style="font-size:12px;">' + U.escapeHTML(item.displayHost || item.platform) + '</div>' +
+          '</div>' +
+          U.icon('external-link') +
+        '</div>' +
+      '</a>'
+    );
+  }
+
+  function renderVideosGrid(container, videos) {
+    var U = App.Utils;
+    var SL = App.SocialLinks;
+    var vidHost = container.querySelector('#pub-videos-container');
+    if (!vidHost || !videos.length) return;
+
+    stopActiveInlineVideo();
+
+    var totalPages = Math.max(1, Math.ceil(videos.length / VIDEOS_PER_PAGE));
+    if (videoPage > totalPages) videoPage = totalPages;
+    if (videoPage < 1) videoPage = 1;
+    var start = (videoPage - 1) * VIDEOS_PER_PAGE;
+    var pageVideos = videos.slice(start, start + VIDEOS_PER_PAGE);
+
+    vidHost.innerHTML =
+      '<div class="pub-videos-grid">' +
+        pageVideos.map(function (v) {
+          return (
+            '<article class="pub-video-card" data-video-card="true" data-video-id="' + U.escapeHTML(v.videoId) + '" data-video-url="' + U.escapeHTML(v.url) + '" data-video-title="' + U.escapeHTML(v.label) + '">' +
+              '<div class="pub-video-stage" tabindex="0" role="button" aria-label="Play or expand video: ' + U.escapeHTML(v.label) + '">' +
+                '<img class="pub-video-thumb" src="' + U.escapeHTML(v.thumbnailUrl) + '" alt="' + U.escapeHTML(v.label) + '" loading="lazy" />' +
+                '<div class="pub-video-play-badge" aria-hidden="true">' + U.icon('play') + '</div>' +
+                '<div class="pub-video-mount" hidden></div>' +
+                '<div class="pub-video-fallback" hidden>' +
+                  '<span class="text-sm fw-600">Playback unavailable inline</span>' +
+                  '<a href="' + U.escapeHTML(v.url) + '" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-xs">Watch on YouTube ' + U.icon('external-link') + '</a>' +
+                '</div>' +
+              '</div>' +
+              '<div class="pub-video-bar">' +
+                '<button type="button" class="btn btn-secondary btn-xs pub-vid-mute-btn" aria-label="Unmute video" aria-pressed="false">' +
+                  U.icon('volume-x') + ' <span>Muted</span>' +
+                '</button>' +
+                '<button type="button" class="btn btn-secondary btn-xs pub-vid-expand-btn" aria-label="Expand video player: ' + U.escapeHTML(v.label) + '">' +
+                  U.icon('maximize-2') + ' <span>Expand</span>' +
+                '</button>' +
+              '</div>' +
+              '<a class="pub-video-title-link" href="' + U.escapeHTML(v.url) + '" target="_blank" rel="noopener noreferrer">' +
+                '<span class="pub-video-title-text">' + U.escapeHTML(v.label) + '</span>' +
+                '<span class="pub-video-ext-icon">' + U.icon('external-link') + '</span>' +
+              '</a>' +
+            '</article>'
+          );
+        }).join('') +
+      '</div>' +
+      (totalPages > 1
+        ? '<nav class="pub-video-pagination" aria-label="Video pages">' +
+            '<button type="button" class="btn btn-secondary btn-xs" id="pub-vid-prev" ' + (videoPage <= 1 ? 'disabled' : '') + '>' + U.icon('chevron-left') + ' Prev</button>' +
+            '<span class="text-muted text-sm tabular-nums">Page ' + videoPage + ' of ' + totalPages + '</span>' +
+            '<button type="button" class="btn btn-secondary btn-xs" id="pub-vid-next" ' + (videoPage >= totalPages ? 'disabled' : '') + '>Next ' + U.icon('chevron-right') + '</button>' +
+          '</nav>'
+        : '');
+
+    U.hydrateIcons(vidHost);
+
+    var prevBtn = vidHost.querySelector('#pub-vid-prev');
+    var nextBtn = vidHost.querySelector('#pub-vid-next');
+    if (prevBtn) {
+      prevBtn.addEventListener('click', function () {
+        if (videoPage > 1) {
+          videoPage -= 1;
+          renderVideosGrid(container, videos);
+        }
+      });
+    }
+    if (nextBtn) {
+      nextBtn.addEventListener('click', function () {
+        if (videoPage < totalPages) {
+          videoPage += 1;
+          renderVideosGrid(container, videos);
+        }
+      });
+    }
+
+    function showCardFallback(card) {
+      stopActiveInlineVideo();
+      var thumb = card.querySelector('.pub-video-thumb');
+      var badge = card.querySelector('.pub-video-play-badge');
+      var fb = card.querySelector('.pub-video-fallback');
+      if (thumb) thumb.hidden = true;
+      if (badge) badge.hidden = true;
+      if (fb) fb.hidden = false;
+    }
+
+    function openVideoExpandModal(card) {
+      var videoId = card.getAttribute('data-video-id');
+      var videoUrl = card.getAttribute('data-video-url');
+      var videoTitle = card.getAttribute('data-video-title') || 'YouTube Video';
+      if (!SL.VALID_VIDEO_ID_RE.test(videoId || '')) return;
+
+      stopActiveInlineVideo();
+      var modalPlayer = null;
+
+      U.openModal({
+        title: videoTitle,
+        large: true,
+        bodyHTML:
+          '<div class="pub-video-modal-wrap">' +
+            '<div id="pub-modal-yt-mount" class="pub-video-modal-mount"></div>' +
+            '<div id="pub-modal-yt-fallback" class="pub-video-fallback" hidden>' +
+              '<span class="text-sm fw-600">This video cannot be embedded here (deleted, private, or embedding disabled).</span>' +
+              '<a href="' + U.escapeHTML(videoUrl) + '" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Watch on YouTube ' + U.icon('external-link') + '</a>' +
+            '</div>' +
+          '</div>' +
+          '<div class="flex-between flex-wrap mt-3" style="gap:8px;">' +
+            '<span class="text-muted" style="font-size:12px;">Played via youtube-nocookie.com</span>' +
+            '<a href="' + U.escapeHTML(videoUrl) + '" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-xs">Open on YouTube ' + U.icon('external-link') + '</a>' +
+          '</div>',
+        footerHTML: '<button type="button" class="btn btn-secondary" id="pub-vid-modal-close">Close</button>',
+        onMount: function () {
+          document.getElementById('pub-vid-modal-close').addEventListener('click', U.closeModal);
+          var mountNode = document.getElementById('pub-modal-yt-mount');
+          var fbNode = document.getElementById('pub-modal-yt-fallback');
+          SL.loadYouTubeAPI(function (ok) {
+            if (!ok || !document.body.contains(mountNode)) {
+              if (mountNode) mountNode.hidden = true;
+              if (fbNode) fbNode.hidden = false;
+              return;
+            }
+            var vars = { autoplay: 1, controls: 1, fs: 1, playsinline: 1, rel: 0, modestbranding: 1 };
+            if (window.location.origin && window.location.origin !== 'null') {
+              vars.origin = window.location.origin;
+            }
+            var slot = document.createElement('div');
+            mountNode.appendChild(slot);
+            modalPlayer = new window.YT.Player(slot, {
+              host: 'https://www.youtube-nocookie.com',
+              videoId: videoId,
+              playerVars: vars,
+              events: {
+                onReady: function (ev) {
+                  try {
+                    var ifr = ev.target.getIframe();
+                    if (ifr) {
+                      ifr.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+                      ifr.setAttribute('allowfullscreen', '');
+                      ifr.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen');
+                    }
+                  } catch (e) { /* ignore */ }
+                },
+                onError: function () {
+                  if (modalPlayer && typeof modalPlayer.destroy === 'function') {
+                    try { modalPlayer.destroy(); } catch (e) { /* ignore */ }
+                  }
+                  modalPlayer = null;
+                  if (mountNode) mountNode.hidden = true;
+                  if (fbNode) fbNode.hidden = false;
+                }
+              }
+            });
+          });
+        },
+        onClose: function () {
+          if (modalPlayer && typeof modalPlayer.destroy === 'function') {
+            try { modalPlayer.destroy(); } catch (e) { /* ignore */ }
+          }
+          modalPlayer = null;
+        }
+      });
+    }
+
+    function startInlinePlay(card, startUnmutedAttempt) {
+      var videoId = card.getAttribute('data-video-id');
+      if (!SL.VALID_VIDEO_ID_RE.test(videoId || '')) return;
+
+      if (activeInlineVideo && activeInlineVideo.card === card) {
+        if (startUnmutedAttempt && activeInlineVideo.player) {
+          try {
+            activeInlineVideo.player.unMute();
+            activeInlineVideo.player.playVideo();
+            setTimeout(function () {
+              if (!activeInlineVideo || activeInlineVideo.card !== card) return;
+              var stillMuted = activeInlineVideo.player && typeof activeInlineVideo.player.isMuted === 'function' ? activeInlineVideo.player.isMuted() : true;
+              activeInlineVideo.isMuted = stillMuted;
+              setMuteButtonState(card, stillMuted);
+            }, 80);
+          } catch (e) {
+            setMuteButtonState(card, true);
+          }
+        }
+        return;
+      }
+
+      stopActiveInlineVideo();
+
+      var thumb = card.querySelector('.pub-video-thumb');
+      var badge = card.querySelector('.pub-video-play-badge');
+      var mount = card.querySelector('.pub-video-mount');
+      var fb = card.querySelector('.pub-video-fallback');
+      if (!mount) return;
+      if (fb) fb.hidden = true;
+
+      var ctx = {
+        card: card,
+        player: null,
+        mount: mount,
+        hoverTimer: null,
+        observer: null,
+        isMuted: true,
+        pendingUnmute: Boolean(startUnmutedAttempt)
+      };
+      activeInlineVideo = ctx;
+
+      if (typeof window.IntersectionObserver === 'function') {
+        ctx.observer = new window.IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (activeInlineVideo === ctx && (!entry.isIntersecting || entry.intersectionRatio < 0.35)) {
+              stopActiveInlineVideo();
+            }
+          });
+        }, { threshold: [0, 0.35] });
+        ctx.observer.observe(card);
+      }
+
+      SL.loadYouTubeAPI(function (ok) {
+        if (activeInlineVideo !== ctx) return;
+        if (!ok) {
+          showCardFallback(card);
+          return;
+        }
+        mount.innerHTML = '';
+        mount.hidden = false;
+        if (thumb) thumb.hidden = true;
+        if (badge) badge.hidden = true;
+        card.classList.add('is-playing');
+
+        var slot = document.createElement('div');
+        mount.appendChild(slot);
+        var vars = { autoplay: 1, mute: 1, controls: 0, playsinline: 1, modestbranding: 1, rel: 0 };
+        if (window.location.origin && window.location.origin !== 'null') {
+          vars.origin = window.location.origin;
+        }
+
+        ctx.player = new window.YT.Player(slot, {
+          host: 'https://www.youtube-nocookie.com',
+          videoId: videoId,
+          playerVars: vars,
+          events: {
+            onReady: function (ev) {
+              if (activeInlineVideo !== ctx) return;
+              try {
+                var ifr = ev.target.getIframe();
+                if (ifr) {
+                  ifr.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+                  ifr.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
+                }
+                ev.target.mute();
+                ev.target.playVideo();
+                if (ctx.pendingUnmute) {
+                  ev.target.unMute();
+                  setTimeout(function () {
+                    if (activeInlineVideo !== ctx) return;
+                    var isStillMuted = typeof ev.target.isMuted === 'function' ? ev.target.isMuted() : true;
+                    ctx.isMuted = isStillMuted;
+                    setMuteButtonState(card, isStillMuted);
+                  }, 100);
+                } else {
+                  setMuteButtonState(card, true);
+                }
+              } catch (e) {
+                setMuteButtonState(card, true);
+              }
+            },
+            onError: function () {
+              if (activeInlineVideo === ctx) showCardFallback(card);
+            }
+          }
+        });
+      });
+    }
+
+    vidHost.querySelectorAll('.pub-video-card').forEach(function (card) {
+      var stage = card.querySelector('.pub-video-stage');
+      var muteBtn = card.querySelector('.pub-vid-mute-btn');
+      var expandBtn = card.querySelector('.pub-vid-expand-btn');
+      var thumbImg = card.querySelector('.pub-video-thumb');
+      var hoverTimer = null;
+      var lastPointerType = 'mouse';
+
+      if (thumbImg) {
+        thumbImg.addEventListener('error', function () {
+          showCardFallback(card);
+        });
+      }
+
+      card.addEventListener('pointerdown', function (e) {
+        lastPointerType = e.pointerType || 'mouse';
+      });
+
+      card.addEventListener('mouseenter', function () {
+        if (lastPointerType === 'touch' || prefersReducedMotion()) return;
+        if (hoverTimer) clearTimeout(hoverTimer);
+        hoverTimer = setTimeout(function () {
+          startInlinePlay(card, false);
+        }, 400);
+      });
+
+      card.addEventListener('mouseleave', function () {
+        if (hoverTimer) {
+          clearTimeout(hoverTimer);
+          hoverTimer = null;
+        }
+        if (activeInlineVideo && activeInlineVideo.card === card) {
+          stopActiveInlineVideo();
+        }
+      });
+
+      if (stage) {
+        stage.addEventListener('click', function (e) {
+          if (e.target.closest('a')) return;
+          if (lastPointerType === 'touch' && !(activeInlineVideo && activeInlineVideo.card === card)) {
+            startInlinePlay(card, false);
+            return;
+          }
+          openVideoExpandModal(card);
+        });
+        stage.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openVideoExpandModal(card);
+          }
+        });
+      }
+
+      if (muteBtn) {
+        muteBtn.addEventListener('click', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!activeInlineVideo || activeInlineVideo.card !== card) {
+            startInlinePlay(card, true);
+            return;
+          }
+          var player = activeInlineVideo.player;
+          if (!player) return;
+          if (activeInlineVideo.isMuted) {
+            try {
+              player.unMute();
+              player.playVideo();
+              setTimeout(function () {
+                if (!activeInlineVideo || activeInlineVideo.card !== card) return;
+                var stillMuted = typeof player.isMuted === 'function' ? player.isMuted() : true;
+                activeInlineVideo.isMuted = stillMuted;
+                setMuteButtonState(card, stillMuted);
+              }, 80);
+            } catch (err) {
+              setMuteButtonState(card, true);
+            }
+          } else {
+            try { player.mute(); } catch (err2) { /* ignore */ }
+            activeInlineVideo.isMuted = true;
+            setMuteButtonState(card, true);
+          }
+        });
+      }
+
+      if (expandBtn) {
+        expandBtn.addEventListener('click', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          openVideoExpandModal(card);
+        });
+      }
+    });
   }
 
   function renderSimilarProvidersHTML() {
@@ -422,7 +940,16 @@
 
   function render(container, state, options) {
     var U = App.Utils;
+    var SL = App.SocialLinks;
+    stopActiveInlineVideo();
+    bindGlobalVideoGuards();
+
     var isPublishedView = options && options.mode === 'published';
+    var nextMode = isPublishedView ? 'published' : 'draft';
+    if (lastRenderedMode && lastRenderedMode !== nextMode) {
+      videoPage = 1;
+    }
+    lastRenderedMode = nextMode;
     var pp = isPublishedView ? App.Store.getPublishedPublicProfile() : state.publicProfile;
     var id = pp.identity;
     var app = pp.appearance;
@@ -486,6 +1013,16 @@
       '</div>';
 
     U.hydrateIcons(container);
+
+    var socialMeta = pp.sectionMeta && pp.sectionMeta.social;
+    if (socialMeta && socialMeta.visible) {
+      var videos = (pp.socialLinks || [])
+        .map(function (lnk) { return SL.hydrateSavedLink(lnk); })
+        .filter(function (lnk) { return lnk && lnk.linkType === 'youtube_video' && SL.VALID_VIDEO_ID_RE.test(lnk.videoId || ''); });
+      if (videos.length) {
+        renderVideosGrid(container, videos);
+      }
+    }
 
     var inquireBtn = container.querySelector('#pub-inquire-btn');
     if (inquireBtn) {

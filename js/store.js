@@ -82,7 +82,7 @@
     } catch (e) {
       // Fallback to fresh EdTech seed
     }
-    var fresh = App.MockData.createSeedState();
+    var fresh = ensurePublicProfileState(App.MockData.createSeedState());
     saveState(fresh);
     return fresh;
   }
